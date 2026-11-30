@@ -194,22 +194,23 @@
 .cabecera #campana-avisos { flex:none; border-radius:50%; }
 @media (min-width:992px) {
   .barra-navegacion {
-    grid-template-columns:auto minmax(0,1fr) auto auto;
+    grid-template-columns:minmax(0,1fr) auto auto auto;
     column-gap:1rem;
   }
-  .barra-navegacion > .marca { grid-column:2; }
-  .barra-navegacion > .acceso-pedidos { grid-column:3; }
-  .barra-navegacion > .nav-acciones { grid-column:4; }
-  .barra-navegacion > #campana-avisos { grid-row:1; grid-column:1; }
+  .barra-navegacion > .marca { grid-column:1; }
+  .barra-navegacion > .acceso-pedidos { grid-column:2; }
+  .barra-navegacion > .nav-acciones { grid-column:3; }
+  .barra-navegacion > #campana-avisos { grid-row:1; grid-column:4; }
 }
 @media (max-width:700px) {
   .barra-navegacion {
     display:grid;
-    grid-template-columns:auto minmax(0,1fr) auto;
+    grid-template-columns:minmax(0,1fr) auto auto;
     gap:.25rem .65rem;
     padding-block:.45rem;
   }
   .barra-navegacion:has(#campana-avisos:not([hidden])) .marca-wordmark { display:flex; }
+  .barra-navegacion > #campana-avisos { grid-column:3; grid-row:1; }
   .barra-navegacion > .nav-acciones {
     grid-column:1 / -1;
     justify-content:flex-end;
@@ -224,3 +225,20 @@
   .pedidos-nav .marca-wordmark { display:none; }
   .pedidos-nav .acceso-pedidos { padding-inline:.65rem; }
 }
+
+:root[data-theme] .cabecera {
+  background:#171717;
+  border-bottom-color:#594b33;
+  color:#faf6ed;
+}
+.cabecera .marca, .cabecera .marca-wordmark, .cabecera .cuenta-navegacion a { color:#faf6ed; }
+.cabecera .marca-wordmark small { color:#dec18c; }
+.cabecera #campana-avisos, .cabecera .acceso-cuenta, .cabecera .boton-menu {
+  background:#242424;
+  border-color:#766747;
+  color:#fff3d8;
+}
+.cabecera .boton-menu span { background:#fff3d8; }
+.cabecera .acceso-pedidos { background:#efcf91; color:#211b13; }
+.cabecera .acceso-pedidos span { color:inherit; }
+.cabecera .acceso-pedidos:hover { background:#ffe3ae; }
