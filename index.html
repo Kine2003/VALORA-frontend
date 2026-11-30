@@ -19,6 +19,7 @@
     <link rel="stylesheet" href="assets/tienda.css">
     <link rel="stylesheet" href="assets/editorial.css">
     <link rel="stylesheet" href="assets/cuenta.css">
+    <link rel="stylesheet" href="assets/pedidos.css">
     <link rel="stylesheet" href="assets/print.css" media="print">
     <script src="js/app.js" type="module"></script>
   </head>
@@ -118,6 +119,7 @@
             <svg class="icono" aria-hidden="true"><use href="#i-user" /></svg>
             <span class="acceso-cuenta-texto" id="acceso-cuenta-texto">Iniciar sesión</span>
           </button>
+          <a id="campana-avisos" class="boton-icono" href="pedidos.html#avisos" aria-label="Ver notificaciones" title="Notificaciones" hidden><svg class="icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M5 17h14l-2-3V9a5 5 0 0 0-10 0v5zM10 20a2 2 0 0 0 4 0"/></svg></a>
           <button
             id="tema-toggle"
             class="boton-icono solo-js"
@@ -152,6 +154,7 @@
             <li><a href="#paquetes">Menús y paquetes</a></li>
             <li><a href="#servicios">Servicios para empresas</a></li>
             <li><a href="#nosotros">Sobre Válora</a></li>
+            <li><a href="pedidos.html">Mis pedidos</a></li>
             <li class="nav-cotizar-movil"><a class="nav-cotizar" href="#contacto">Solicitar cotización <svg class="icono" aria-hidden="true"><use href="#i-arrow" /></svg></a></li>
           </ul>
         </nav>
@@ -310,6 +313,7 @@
             <div><h2 id="titulo-carrito" tabindex="-1">Tu pedido</h2><p id="ayuda-carrito" class="ayuda">Revisa tus paquetes y completa los datos del servicio. Cada pedido corresponde a una comida y un horario.</p></div>
             <button type="button" class="boton-icono" id="cerrar-carrito" aria-label="Cerrar órdenes"><svg class="icono" aria-hidden="true"><use href="#i-close" /></svg></button>
           </div>
+          <a class="enlace-flecha" href="pedidos.html">Mis pedidos</a>
           <p id="estado-carrito" class="estado-tienda" role="status" aria-atomic="true"></p>
           <p id="aviso-almacenamiento" class="aviso-tienda" role="status" aria-atomic="true" hidden></p>
           <div id="carrito-vacio" class="carrito-vacio"><h3>Todavía no hay paquetes en tu orden.</h3><p>Encuentra una opción para tu equipo y personalízala a tu gusto.</p><a class="boton boton-morado" href="#paquetes">Explorar paquetes <span aria-hidden="true">↗</span></a></div>
@@ -341,6 +345,7 @@
                 <div class="campo campo-ancho"><label for="pedido-notas">Indicaciones del servicio <span>(opcional)</span></label><textarea id="pedido-notas" name="notas" rows="3" maxlength="300" placeholder="Nombre de la empresa, acceso al lugar u otros detalles de coordinación." aria-describedby="error-pedido-notas"></textarea><p id="error-pedido-notas" class="mensaje-error" hidden></p></div>
               </div></fieldset>
               <div class="borrador-panel"><label class="opcion-borrador"><input type="checkbox" id="recordar-pedido" aria-describedby="ayuda-recordar-pedido"><span>Guardar los datos de este servicio en esta pestaña</span></label><p id="ayuda-recordar-pedido" class="ayuda">Se guarda automáticamente y se recupera al recargar. Desmarca para dejar de guardarlo o borra el borrador cuando quieras.</p><button type="button" class="enlace-flecha" id="borrar-pedido" disabled>Borrar datos guardados del servicio</button><p id="estado-borrador-pedido" class="ayuda" role="status" aria-atomic="true"></p></div>
+              <p class="pedido-plazo" id="plazo-pedido" role="status">Paga al menos 15 días antes del servicio. Si el pago sigue pendiente al vencer el plazo, el pedido se cancela.</p>
               <p id="errores-pedido" class="resumen-errores" role="alert" hidden></p>
               <p id="estado-validacion-pedido" class="sr-only" role="status" aria-atomic="true"></p>
               <div class="acciones-tienda"><button type="submit" class="boton boton-morado" id="finalizar-compra">Preparar pedido <span aria-hidden="true">→</span></button><p class="ayuda" id="ayuda-finalizar-pedido">Este recorrido prepara un resumen de demostración. Aún no envía pedidos ni procesa pagos. <a href="privacidad.html">Privacidad</a>.</p></div>
@@ -349,6 +354,7 @@
           <section id="comprobante-pedido" class="comprobante-pedido" aria-labelledby="titulo-comprobante" hidden>
             <h3 id="titulo-comprobante" tabindex="-1">Tu pedido está preparado</h3>
             <p class="ayuda" id="ayuda-pedido-preparado">Tu orden quedó registrada. Elige cómo pagar ahora o déjala pendiente.</p>
+            <p id="plazo-comprobante" class="pedido-plazo"></p>
             <pre id="resumen-pedido-preparado" class="resumen-pedido-preparado" tabindex="0" aria-label="Resumen del pedido preparado"></pre>
             <div class="pago-opciones" id="pago-opciones">
               <p><strong>Elige un método de pago de prueba</strong></p>
@@ -359,7 +365,7 @@
                 <button type="button" class="boton boton-morado" data-pago="despues">Dejar pendiente</button>
               </div>
             </div>
-            <div class="acciones-tienda"><button id="seguir-comprando" class="boton boton-morado" type="button">Preparar otra orden <span aria-hidden="true">→</span></button></div>
+            <div class="acciones-tienda"><a class="boton boton-borde" href="pedidos.html">Mis pedidos</a><button id="seguir-comprando" class="boton boton-morado" type="button">Preparar otra orden <span aria-hidden="true">→</span></button></div>
           </section>
         </div>
       </dialog>
@@ -943,6 +949,7 @@
           <div class="campo"><label for="paquete-menu">Elige el menú *</label><select id="paquete-menu" name="menu" required aria-describedby="error-configuracion"></select></div>
         </div>
         <fieldset class="extras-paquete"><legend>Complementos <span class="ayuda">(opcionales, por persona)</span></legend><div id="opciones-extras"></div></fieldset>
+        <details class="receta-paquete"><summary>Ingredientes por persona</summary><div id="composicion-paquete"></div></details>
         <div class="campo"><label for="paquete-notas">Preferencias de este paquete <span>(opcional)</span></label><textarea id="paquete-notas" name="notas" maxlength="180" rows="2" placeholder="Ej. bebida sin azúcar o presentación individual." aria-describedby="ayuda-paquete-notas error-configuracion"></textarea><p id="ayuda-paquete-notas" class="ayuda">Hasta 180 caracteres. Las preferencias se guardan con el carrito y se confirman antes de contratar.</p></div>
         <div class="configuracion-total"><span>Total del paquete</span><output id="precio-configuracion" aria-live="polite"></output></div>
         <p id="error-configuracion" class="mensaje-error" role="alert" hidden></p>
@@ -1157,8 +1164,7 @@
         <p class="acceso-etiqueta">Tu cuenta</p>
         <h2 id="titulo-cuenta" tabindex="-1">Hola</h2>
         <p class="cuenta-correo" id="cuenta-correo"></p>
-        <h3>Mis pedidos y cotizaciones</h3>
-        <ul id="cuenta-solicitudes" class="cuenta-lista"></ul>
+        <a class="boton boton-morado" href="pedidos.html">Mis pedidos</a>
         <p id="estado-cuenta" class="ayuda" role="status" aria-live="polite"></p>
         <div class="cuenta-acciones">
           <button id="cerrar-sesion-cliente" class="boton boton-borde" type="button">

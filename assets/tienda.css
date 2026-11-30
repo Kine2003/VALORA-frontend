@@ -139,3 +139,13 @@
 
 .tarjeta-ficticia strong { display: block; color: #fff4d9; font-size: 1.6rem; letter-spacing: .12em; }
 .pago-vista .boton { min-height: 44px; }
+
+.receta-paquete {
+  border-block: 1px solid var(--borde, #8b816e);
+  padding-block: .75rem;
+}
+.receta-paquete summary { cursor: pointer; font-weight: 700; padding: .45rem 0; }
+.receta-paquete h4 { margin: 1rem 0 .5rem; }
+.receta-paquete ul { padding-inline-start: 1.3rem; columns: 2 12rem; }
+.receta-paquete li { break-inside: avoid; margin-block-end: .25rem; }
+.receta-paquete p { margin: .5rem 0; font-size: .875rem; }

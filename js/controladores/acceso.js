@@ -1,5 +1,3 @@
-import { pintarPedidos } from "../vistas/pedidos.js";
-import { simularPago } from "../modelos/pagos.js";
 /* Acceso de clientes y administradores desde la cabecera del sitio. */
 import { solicitarApi } from "../modelos/api.js";
 import { borrarSesion, esAdmin, esEquipo, guardarSesion, leerSesion, restaurarSesion, primerNombre } from "../modelos/sesion.js";
@@ -26,6 +24,8 @@ export function actualizarBotonCuenta() {
   const texto = document.getElementById("acceso-cuenta-texto");
   if (!boton) return;
   const sesion = leerSesion();
+  const campana = document.getElementById("campana-avisos");
+  if (campana) campana.hidden = !sesion || esAdmin(sesion);
   if (esAdmin(sesion)) {
     if (texto) texto.textContent = esEquipo(sesion) ? "Mi jornada" : "Mi panel";
     boton.setAttribute("aria-label", esEquipo(sesion) ? "Abrir mi jornada" : "Abrir mi panel de gestión");
@@ -54,11 +54,10 @@ export async function inicializarAcceso() {
   const errorLogin = document.getElementById("error-acceso");
   const errorRegistro = document.getElementById("error-registro");
   const estadoCuenta = document.getElementById("estado-cuenta");
-  const listaSolicitudes = document.getElementById("cuenta-solicitudes");
+  const volverAPedidos = new URLSearchParams(location.search).get("destino") === "pedidos";
   const cuentaCorreo = document.getElementById("cuenta-correo");
   const tituloCuenta = document.getElementById("titulo-cuenta");
   const enlaceAdmin = document.getElementById("cuenta-admin");
-  let revisionCuenta = 0;
 
   function mostrarVista(nombre) {
     for (const [clave, vista] of Object.entries(vistas)) vista.hidden = clave !== nombre;
@@ -79,7 +78,7 @@ export async function inicializarAcceso() {
       const sesion = leerSesion();
       if (sesion) {
         pintarCuenta(sesion);
-        void cargarSolicitudes(sesion);
+        if (volverAPedidos) location.assign("pedidos.html");
       } else {
         mostrarVista("login");
         document.getElementById("acceso-correo")?.focus();
@@ -98,39 +97,6 @@ export async function inicializarAcceso() {
     if (enlaceAdmin) enlaceAdmin.hidden = !esAdmin(sesion);
   }
 
-  async function cargarSolicitudes(sesion) {
-    if (!listaSolicitudes) return;
-    const revision = ++revisionCuenta;
-    listaSolicitudes.replaceChildren();
-    anunciar(estadoCuenta, "Cargando tus solicitudes…");
-    try {
-      const { solicitudes } = await solicitarApi("cuenta/solicitudes");
-      if (revision !== revisionCuenta) return;
-      anunciar(estadoCuenta, "");
-      pintarPedidos(listaSolicitudes, solicitudes, {
-        async alPagar(id, metodo) {
-          try {
-            await simularPago(id, metodo);
-            if (revision !== revisionCuenta) return;
-            await cargarSolicitudes(sesion);
-            tituloCuenta?.focus();
-          } catch (error) { anunciar(estadoCuenta, error.message); }
-        },
-      });
-    } catch (error) {
-      if (revision !== revisionCuenta) return;
-      if (error.estado === 401) {
-        borrarSesion();
-        actualizarBotonCuenta();
-        mostrarVista("login");
-        anunciar(errorLogin, "Tu sesión expiró. Inicia sesión nuevamente.");
-        errorLogin.hidden = false;
-      } else {
-        anunciar(estadoCuenta, error.message || "No pudimos cargar tus solicitudes.");
-      }
-    }
-  }
-
   boton.addEventListener("click", () => {
     const sesion = leerSesion();
     if (esAdmin(sesion)) {
@@ -147,13 +113,7 @@ export async function inicializarAcceso() {
     if (evento.clientX < caja.left || evento.clientX > caja.right ||
         evento.clientY < caja.top || evento.clientY > caja.bottom) dialogo.close();
   });
-  dialogo.addEventListener("close", () => {
-    revisionCuenta++;
-    if (dialogo.dataset.vista === "cuenta") {
-      anunciar(estadoCuenta, "");
-      listaSolicitudes?.replaceChildren();
-    }
-  });
+  dialogo.addEventListener("close", () => anunciar(estadoCuenta, ""));
   document.addEventListener("valora:iniciar-sesion", () => abrir("login"));
 
   document.getElementById("ir-registro")?.addEventListener("click", () => {
@@ -186,7 +146,7 @@ export async function inicializarAcceso() {
       mostrarVista("cuenta");
       pintarCuenta(sesion);
       tituloCuenta?.focus();
-      void cargarSolicitudes(sesion);
+      if (volverAPedidos) location.assign("pedidos.html");
     } catch (error) {
       errorLogin.textContent = error.message;
       errorLogin.hidden = false;
@@ -227,7 +187,7 @@ export async function inicializarAcceso() {
       mostrarVista("cuenta");
       pintarCuenta(sesion);
       tituloCuenta?.focus();
-      void cargarSolicitudes(sesion);
+      if (volverAPedidos) location.assign("pedidos.html");
     } catch (error) {
       errorRegistro.textContent = error.message;
       errorRegistro.hidden = false;
@@ -245,8 +205,7 @@ export async function inicializarAcceso() {
       return;
     }
     borrarSesion();
-    revisionCuenta++;
-    listaSolicitudes?.replaceChildren();
+
     actualizarBotonCuenta();
     mostrarVista("login");
     anunciar(errorLogin, "Sesión cerrada.");

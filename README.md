@@ -26,6 +26,8 @@ Por ejemplo, al registrar un pago de prueba desde la cuenta, la vista comunica e
 
 ## Recorridos de la presentación
 
+En **Mis órdenes** se prepara la selección. En [Mis pedidos](https://valora-api-9thl.onrender.com/pedidos.html) se consultan pedidos, pagos y avisos, y se envían propuestas de cambio. El administrador abre **Notificaciones**, revisa la propuesta y puede aprobarla o rechazarla. El plazo de pago de los pedidos nuevos se muestra según la fecha del evento en Ecuador. La sección de cocina permite editar los costos por unidad y el factor de venta o establecer un precio manual.
+
 - Desde la portada se consultan paquetes por comida y se solicita una cotización. El cliente autenticado personaliza un paquete, indica la fecha y la entrega, registra su pedido y puede consultarlo en su cuenta.
 - Transferencia y tarjeta usan datos de muestra. Con la simulación habilitada en el backend se registra `SIMULADO`. Efectivo queda pendiente. En la cuenta, las órdenes antiguas con `PAGADO` conservan su etiqueta. No se introducen datos bancarios.
 - El administrador revisa pedidos, clientes y catálogo. En cocina puede definir cantidades por porción, planificar varios platos y registrar producción. Una receta sin cantidades aparece pendiente. En inventario se gestionan ingredientes, lotes y proveedores. En facturación se preparan documentos y se emiten o anulan según su estado.

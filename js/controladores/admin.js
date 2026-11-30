@@ -1,3 +1,9 @@
+import { prepararAvisos } from "./avisos.js";
+import { abrirEditorPedido } from "../vistas/editor-pedido.js";
+import { editorCotizacion } from "../vistas/revision-solicitud.js";
+import { guardarEdicion, resolverCambio } from "../modelos/pedidos.js";
+import { cargarProductos } from "../modelos/repositorio-tienda.js";
+import { cargarCatalogo as cargarServicios } from "../modelos/catalogo.js";
 import { pintarUsuario, poblarEstados, renderSolicitudes, renderClientes, renderCatalogo, renderDetalle, agruparSeccion } from '../vistas/admin.js';
 import { cerrarMenu, prepararMenu } from './menu-panel.js';
 import { inicializarGestion } from "./gestion.js";
@@ -44,7 +50,42 @@ function manejarError(error) {
 function puedeEditarPedidos() { return leerSesion()?.usuario?.roles?.some(rol => ["ADMINISTRADOR", "OPERACIONES"].includes(rol)); }
 
 function accionesPedidos() {
-  return { editable: puedeEditarPedidos(), actualizarEstado, abrirDetalle };
+  return { editable: puedeEditarPedidos(), actualizarEstado, abrirDetalle, productos: estadoApp.productos,
+    gestionar: leerSesion()?.usuario?.roles?.includes("ADMINISTRADOR"), editarSolicitud, decidirCambio };
+}
+
+async function refrescarSolicitud(id) {
+  await cargarTodo();
+  const s = estadoApp.solicitudes.find(s => String(s.id) === String(id));
+  if (s && $("detalle-solicitud").open) renderDetalle(s, accionesPedidos());
+}
+
+async function editarSolicitud(s) {
+  try {
+    if (s.tipo === "PEDIDO") {
+      const { productos } = await cargarProductos();
+      abrirEditorPedido(s, productos, true, async datos => {
+        await guardarEdicion(s.id, { ...datos, version: s.version }, true);
+        await refrescarSolicitud(s.id);
+        aviso("Pedido actualizado.");
+      });
+    } else {
+      const { servicios } = await cargarServicios();
+      editorCotizacion(s, servicios, async datos => {
+        await solicitarApi("admin/cotizaciones/" + encodeURIComponent(s.id), { metodo: "PATCH", cuerpo: { ...datos, version: s.version } });
+        await refrescarSolicitud(s.id);
+        aviso("Cotización actualizada.");
+      });
+    }
+  } catch (error) { manejarError(error); }
+}
+
+async function decidirCambio(s, cambio, accion) {
+  try {
+    await resolverCambio(s.id, cambio.id, accion);
+    await refrescarSolicitud(s.id);
+    aviso(accion === "aprobar" ? "Cambios aprobados." : "Cambios rechazados.");
+  } catch (error) { manejarError(error); }
 }
 
 async function actualizarEstado(solicitud, select) {
@@ -181,7 +222,7 @@ function prepararCatalogoAdmin() {
 /* ------------------------------- Detalle ----------------------------- */
 
 function abrirDetalle(id) {
-  const solicitud = estadoApp.solicitudes.find(item => item.id === id);
+  const solicitud = estadoApp.solicitudes.find(item => String(item.id) === String(id));
   if (!solicitud) return;
   estadoApp.detalleId = id;
   renderDetalle(solicitud, accionesPedidos());
@@ -381,7 +422,8 @@ async function iniciar() {
       const panel = [...document.querySelectorAll("[data-panel]")].find(el => !el.hidden);
       const zona = panel?.querySelector(".admin-subvista:not([hidden])") || panel;
       const tablas = zona?.querySelector(".gestion-tabs [aria-pressed=true]");
-      if (zona?.querySelector(".gestion-contenido") && tablas) tablas.click();
+      if (panel?.dataset.panel === "notificaciones") panel.dispatchEvent(new Event("valora:actualizar"));
+      else if (zona?.querySelector(".gestion-contenido") && tablas) tablas.click();
       else if (zona?.querySelector(".cocina-contenido") || zona?.classList.contains("cocina-contenido")) zona.querySelector(".cocina-contenido")?.dispatchEvent(new Event("valora:actualizar"));
       else if (zona?.querySelector("#grid-catalogo")) await cargarCatalogo();
       else if (verPedidos) await cargarTodo();
@@ -391,6 +433,20 @@ async function iniciar() {
   if (verCatalogo) void cargarCatalogo();
 
   try {
+    if (completo) {
+      const panel = crear("section", "vista-admin");
+      panel.dataset.panel = "notificaciones";
+      panel.hidden = true;
+      panel.append(crear("h2", "", "Notificaciones"));
+      registrar("notificaciones", "Notificaciones", panel);
+      const recargar = prepararAvisos(panel, true, async id => {
+        await cargarTodo();
+        abrirDetalle(id);
+      });
+      document.querySelector('[data-vista="notificaciones"]').addEventListener("click", recargar);
+      panel.addEventListener("valora:actualizar", recargar);
+      if (solicitada === "notificaciones") void recargar();
+    }
     await inicializarGestion({ registrar, aviso });
     for (const boton of document.querySelectorAll('[data-vista="clientes"], [data-vista="catalogo"], [data-vista="solicitudes"]')) boton.hidden = true;
     if (verPedidos && !document.querySelector('.gestion-seccion[data-panel="pedidos"]')) {

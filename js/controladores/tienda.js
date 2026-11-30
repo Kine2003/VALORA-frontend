@@ -1,10 +1,11 @@
 import { simularPago } from '../modelos/pagos.js';
+import { mostrarComposicion } from "../vistas/composicion.js";
 /* Controlador: conecta el catálogo, el modelo del carrito y la vista. */
 import { crearLinea, calcularLinea, calcularTotales, formatoMoneda, validarCliente, normalizarCarrito, validarCombinacion, crearResumenPedido, nombreComida } from "../modelos/carrito.js";
 import { cargarProductos, leerCarrito, guardarCarrito, vaciarCarritoGuardado, leerPreferenciaEntrega, guardarPreferenciaEntrega } from "../modelos/repositorio-tienda.js";
 import { mostrarProductos, mostrarConfiguracion, mostrarOpcionesComida, mostrarCarrito, mostrarTotales, actualizarLineaCarrito, mostrarActualizacion } from "../vistas/catalogo.js";
 import { inicializarBorrador } from "./borrador.js";
-import { fechaLocal } from "../modelos/solicitud.js";
+import { avisoPlazo, primeraFechaServicio } from "../modelos/pedidos.js";
 import { registrarSolicitud, servidorLocal } from "../modelos/api.js";
 import { leerSesion } from "../modelos/sesion.js";
 
@@ -87,7 +88,7 @@ export function inicializarTienda() {
   }
 
   entrega.value = leerPreferenciaEntrega();
-  fecha.min = fechaLocal();
+  fecha.min = primeraFechaServicio();
   actualizarEntrega();
   inicializarBorrador(formulario, campos, actualizarEntrega, {
     clave: "valora-pedido-v1", recordarId: "recordar-pedido",
@@ -97,7 +98,7 @@ export function inicializarTienda() {
   // Un valor de select almacenado que ya no exista no debe bloquear los cálculos.
   if (!["retiro", "domicilio"].includes(entrega.value)) entrega.value = leerPreferenciaEntrega();
   actualizarEntrega();
-  fecha.addEventListener("focus", () => { fecha.min = fechaLocal(); });
+  fecha.addEventListener("focus", () => { fecha.min = primeraFechaServicio(); });
 
   function cerrarPanelCarrito(destino = null) {
     if (!panelCarrito.open) return;
@@ -207,12 +208,15 @@ export function inicializarTienda() {
     try {
       const linea = crearLinea(productoActual, opcionesConfiguracion(), editando ?? "vista-previa");
       validarCombinacion([...carrito.lineas.filter(actual => actual.id !== editando), linea]);
-      buscar("precio-configuracion").textContent = formatoMoneda(calcularLinea(linea, productos).subtotalCentavos);
+      const detalle = calcularLinea(linea, productos);
+      mostrarComposicion(buscar("composicion-paquete"), [detalle.menu, ...detalle.extras]);
+      buscar("precio-configuracion").textContent = formatoMoneda(detalle.subtotalCentavos);
       buscar("error-configuracion").hidden = true;
       for (const campo of configuracion.querySelectorAll("[aria-invalid]")) campo.removeAttribute("aria-invalid");
       return linea;
     } catch (error) {
       buscar("precio-configuracion").textContent = "Revisa las opciones";
+      buscar("composicion-paquete").replaceChildren();
       buscar("error-configuracion").textContent = error.message;
       buscar("error-configuracion").hidden = false;
       return null;
@@ -347,7 +351,8 @@ export function inicializarTienda() {
   }
   function erroresCliente() {
     const datos = leerCliente();
-    const errores = validarCliente(datos);
+    const errores = validarCliente(datos, primeraFechaServicio());
+    if (errores.fecha && datos.fecha) errores.fecha = "Elige una fecha con al menos 15 días de anticipación.";
     if (!errores.fecha && !errores.hora && new Date(`${datos.fecha}T${datos.hora}`).getTime() <= Date.now()) errores.hora = "Elige una hora futura para tu evento.";
     return errores;
   }
@@ -387,6 +392,7 @@ export function inicializarTienda() {
     }
     if (intentoCompra) resumenErrores(errores);
   }
+  fecha.addEventListener("input", () => { buscar("plazo-pedido").textContent = avisoPlazo(fecha.value) + " Si el pago sigue pendiente al vencer el plazo, el pedido se cancela."; });
   formulario.addEventListener("input", actualizarValidacion);
   formulario.addEventListener("change", actualizarValidacion);
   formulario.addEventListener("focusout", event => {
@@ -403,6 +409,7 @@ export function inicializarTienda() {
     recordar.dispatchEvent(new Event("change"));
     const borradorPendiente = !buscar("borrar-pedido").disabled;
     formulario.reset();
+    buscar("plazo-pedido").textContent = avisoPlazo("") + " Si el pago sigue pendiente al vencer el plazo, el pedido se cancela.";
     entrega.value = leerPreferenciaEntrega();
     for (const campo of campos) {
       campo.removeAttribute("aria-invalid");
@@ -426,7 +433,7 @@ export function inicializarTienda() {
       return;
     }
     intentoCompra = true;
-    fecha.min = fechaLocal();
+    fecha.min = primeraFechaServicio();
     const errores = erroresCliente();
     for (const campo of campos) validarCampo(campo, errores);
     resumenErrores(errores);
@@ -471,6 +478,7 @@ export function inicializarTienda() {
       buscar("pago-opciones").hidden = !ordenActualId;
       buscar("titulo-comprobante").textContent = ordenActualId ? "Pedido registrado #" + ordenActualId : "Resumen del pedido";
       buscar("ayuda-pedido-preparado").textContent = ordenActualId ? "Puedes probar un método de pago ahora o desde tu cuenta." : "Tu resumen está preparado.";
+      buscar("plazo-comprobante").textContent = avisoPlazo(contacto.fecha) + " Si el pago sigue pendiente al vencer el plazo, el pedido se cancela.";
       buscar("resumen-pedido-preparado").textContent = resumen;
       anunciar("");
       enfocar(buscar("titulo-comprobante"));

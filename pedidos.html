@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="valora-api-url" content="">
+  <title>Mis pedidos · Válora</title>
+  <link rel="icon" href="assets/ValoraLogo.png">
+  <link rel="stylesheet" href="assets/styles.css">
+  <link rel="stylesheet" href="assets/editorial.css">
+  <link rel="stylesheet" href="assets/cuenta.css">
+  <link rel="stylesheet" href="assets/pedidos.css">
+  <script type="module" src="js/controladores/mis-pedidos.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#contenido">Saltar a mis pedidos</a>
+  <header class="cabecera"><div class="contenedor pedidos-nav">
+    <a class="marca" href="index.html" aria-label="Válora, inicio"><img src="assets/logo-valora.svg" alt="" width="48" height="48"><span class="marca-wordmark">Válora<small>CATERING EMPRESARIAL</small></span></a>
+    <a class="boton boton-borde" href="index.html#paquetes">Ver catálogo</a>
+  </div></header>
+  <main id="contenido" tabindex="-1" class="contenedor pedidos-pagina">
+    <h1>Mis pedidos</h1>
+    <nav aria-label="Mi cuenta" class="pedidos-enlaces"><a href="#solicitudes">Pedidos y cotizaciones</a><a href="#avisos">Notificaciones</a></nav>
+    <p role="status" id="estado-pedidos"></p>
+    <a class="boton boton-morado" id="entrar-pedidos" href="index.html?acceso=1&amp;destino=pedidos" hidden>Iniciar sesión</a>
+    <section id="solicitudes" aria-label="Pedidos y cotizaciones"><ul class="cuenta-lista" id="lista-pedidos"></ul></section>
+    <section id="avisos" aria-labelledby="titulo-avisos"><h2 id="titulo-avisos">Notificaciones</h2></section>
+  </main>
+</body>
+</html>

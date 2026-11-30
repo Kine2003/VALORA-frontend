@@ -1,3 +1,4 @@
+import { avisoPlazo } from "../modelos/pedidos.js";
 import { nodo, boton, campo } from "./formularios.js";
 import { admiteSimulacion, descripcionPago, METODOS_PAGO } from "../modelos/pagos.js";
 import { formatoMoneda } from "../modelos/carrito.js";
@@ -28,6 +29,7 @@ function detallePedido(pedido) {
     detalle.append(linea);
   }
   if (!pedido.lineas?.length) detalle.append(nodo("p", "", "El equipo confirmará el menú durante la revisión."));
+  if (pedido.cliente) detalle.append(nodo("p", "", [pedido.cliente, pedido.correo, pedido.telefono].filter(Boolean).join(" · ")));
   if (pedido.entrega) detalle.append(nodo("p", "", pedido.entrega === "DOMICILIO" ? "Entrega a domicilio · " + (pedido.direccion || "Por confirmar") : "Retiro coordinado"));
   if (pedido.mensaje) detalle.append(nodo("p", "", pedido.mensaje));
   return detalle;
@@ -45,7 +47,7 @@ function controlesPago(pedido, alPagar) {
   return acciones;
 }
 
-function tarjetaPedido(pedido, alPagar) {
+function tarjetaPedido(pedido, alPagar, alEditar) {
   const card = nodo("article", "pedido-tarjeta");
   const cabecera = nodo("div", "pedido-cabecera"), titulo = nodo("div");
   titulo.append(nodo("small", "", pedido.tipo === "PEDIDO" ? "Pedido" : "Cotización"), nodo("h4", "", "#" + pedido.id));
@@ -66,11 +68,21 @@ function tarjetaPedido(pedido, alPagar) {
   }
   card.append(detallePedido(pedido));
   if (pedido.tipo === "PEDIDO") card.append(nodo("p", "pedido-pago", descripcionPago(pedido)));
+  if (pedido.cambioPendiente) {
+    card.append(nodo("p", "pedido-plazo", "Cambios pendientes de aprobación. Aquí se muestran los datos vigentes."));
+    if (pedido.cambioPendiente.resumen) {
+      const propuesta = nodo("details");
+      propuesta.append(nodo("summary", "", "Ver cambios solicitados"), nodo("pre", "pedido-resumen-cambio", pedido.cambioPendiente.resumen));
+      card.append(propuesta);
+    }
+  }
+  if (pedido.tipo === "PEDIDO" && pedido.editable && !pedido.cambioPendiente && alEditar) card.append(boton("Solicitar cambios", () => alEditar(pedido), "boton boton-borde"));
+  if (admiteSimulacion(pedido) && pedido.limitePago) card.append(nodo("p", "pedido-plazo", avisoPlazo(pedido.fechaEvento) + " Si el pago sigue pendiente al vencer el plazo, el pedido se cancela."));
   if (admiteSimulacion(pedido)) card.append(controlesPago(pedido, alPagar), nodo("small", "pedido-nota", "Demostración sin movimiento de dinero."));
   return card;
 }
 
-export function pintarPedidos(lista, solicitudes, { alPagar }) {
+export function pintarPedidos(lista, solicitudes, { alPagar, alEditar }) {
   const herramientas = nodo("li", "pedidos-herramientas");
   const resumen = nodo("div", "pedidos-resumen");
   const enCurso = solicitudes.filter(s => !terminales.includes(s.estado)).length;
@@ -91,7 +103,7 @@ export function pintarPedidos(lista, solicitudes, { alPagar }) {
   lista.replaceChildren(herramientas, tarjetas);
   function render() {
     const filas = solicitudes.filter(s => (!tipo.input.value || s.tipo === tipo.input.value) && (!filtro.input.value || s.estado === filtro.input.value));
-    tarjetas.replaceChildren(...filas.map(s => tarjetaPedido(s, alPagar)));
+    tarjetas.replaceChildren(...filas.map(s => tarjetaPedido(s, alPagar, alEditar)));
     if (!filas.length) tarjetas.append(nodo("p", "cuenta-vacia", solicitudes.length ? "No hay solicitudes con estos filtros." : "Aquí aparecerán tus pedidos y cotizaciones."));
   }
   tipo.input.addEventListener("change", render);

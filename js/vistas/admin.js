@@ -1,3 +1,5 @@
+import { mostrarPropuesta } from "./revision-solicitud.js";
+import { boton } from "./formularios.js";
 import { ESTADOS, ETIQUETAS_ESTADO, solicitudesFiltradas } from '../modelos/panel.js';
 import { descripcionPago } from '../modelos/pagos.js';
 import { fechaHora, fechaEvento, entero, monto, pastillaEstado } from './resumen.js';
@@ -203,7 +205,7 @@ export function renderCatalogo(productos, { abrirProducto, actualizarDisponibili
   }
 }
 
-export function renderDetalle(solicitud, { editable, actualizarEstado }) {
+export function renderDetalle(solicitud, { editable, actualizarEstado, gestionar, editarSolicitud, decidirCambio, productos }) {
   $("detalle-codigo").textContent = `Solicitud #${solicitud.id}`;
   $("detalle-titulo").textContent = `${solicitud.tipo === "PEDIDO" ? "Pedido" : "Cotización"} de ${solicitud.cliente}`;
   const cuerpo = $("detalle-cuerpo");
@@ -253,6 +255,26 @@ export function renderDetalle(solicitud, { editable, actualizarEstado }) {
   total.append(crear("span", "", "Total de referencia"), crear("span", "", monto(solicitud.totalCentavos)));
   cuerpo.append(total);
 
+  if (solicitud.cambioPendiente) {
+    const cambio = solicitud.cambioPendiente;
+    const propuesta = mostrarPropuesta(cambio, productos);
+    if (gestionar) {
+      const acciones = crear("div", "cambio-acciones");
+      for (const [accion, texto] of [["aprobar", "Aprobar cambios"], ["rechazar", "Rechazar cambios"]]) {
+        acciones.append(boton(texto, async () => {
+          if (!confirm("¿" + texto + " del pedido #" + solicitud.id + "?")) return;
+          for (const b of acciones.children) b.disabled = true;
+          try { await decidirCambio(solicitud, cambio, accion); }
+          finally { for (const b of acciones.children) b.disabled = false; }
+        }, "boton boton-borde"));
+      }
+      propuesta.append(acciones);
+    }
+    cuerpo.append(propuesta);
+  }
+  if (gestionar && !solicitud.cambioPendiente && (solicitud.editable || solicitud.tipo === "COTIZACION")) {
+    cuerpo.append(boton(solicitud.tipo === "PEDIDO" ? "Editar pedido" : "Editar cotización", () => editarSolicitud(solicitud), "boton boton-borde"));
+  }
   $("detalle-estado").value = solicitud.estado;
   $("detalle-estado").disabled = !editable;
   $("detalle-estado").onchange = evento => {

@@ -172,3 +172,12 @@ test("los filtros del panel de solicitudes se combinan sin modificar el modelo",
   assert.deepEqual(solicitudesFiltradas(estado).map(s => s.id), ["5"]);
   assert.equal(estado.solicitudes.length, 3);
 });
+
+import { primeraFechaServicio, avisoPlazo } from "../js/modelos/pedidos.js";
+
+test("el plazo cuenta quince días calendario desde la medianoche de Quito", () => {
+  assert.equal(primeraFechaServicio(new Date("2027-01-01T04:59:59Z")), "2027-01-15");
+  assert.equal(primeraFechaServicio(new Date("2027-01-01T05:00:00Z")), "2027-01-16");
+  assert.equal(primeraFechaServicio(new Date("2028-02-15T12:00:00Z")), "2028-03-01");
+  assert.match(avisoPlazo("2028-03-01"), /15 de febrero de 2028/);
+});
