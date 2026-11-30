@@ -792,3 +792,28 @@
     justify-content: center;
   }
 }
+
+:root[data-type="service"] body.pagina-inicio .cabecera[data-tono="claro"] {
+  --nav-fondo: #fff;
+  --nav-superficie: #f6f3ed;
+  --nav-superficie-hover: #ece6db;
+  --nav-borde: #c8beb0;
+  --nav-borde-hover: #826636;
+  --nav-texto: #241f19;
+  --nav-texto-suave: #4d4439;
+  --hero-acento: #75551f;
+  --hero-titulo: #241f19;
+  border-bottom-color: var(--nav-borde);
+  box-shadow: 0 4px 16px rgba(30, 24, 16, .08);
+}
+:root[data-type="service"] body.pagina-inicio .cabecera[data-tono="claro"] .acceso-carrito {
+  background: var(--nav-superficie);
+}
+:root[data-type="service"] body.pagina-inicio .cabecera[data-tono="claro"] .navegacion-principal a:hover {
+  color: var(--nav-texto);
+  background: var(--nav-superficie-hover);
+}
+:root[data-type="service"].js body.pagina-inicio .cabecera[data-tono="claro"] .navegacion-principal.menu-abierto {
+  background: #fff;
+  border-color: var(--nav-borde);
+}

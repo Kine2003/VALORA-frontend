@@ -88,11 +88,29 @@ function inicializarCabecera() {
   // El espacio reservado al navegar sigue la altura real, incluso al ampliar el texto.
   const header = document.querySelector(".cabecera");
   if (header) {
+    const zonas = [...document.querySelectorAll("main > section, main > aside, body > footer")];
+    let pendiente = false;
+    function ajustarTono() {
+      pendiente = false;
+      const borde = header.getBoundingClientRect().bottom + 1;
+      const zona = zonas.find(elemento => elemento.getBoundingClientRect().bottom > borde);
+      const tono = zona?.matches(".hero, .contacto, .pie-pagina") ? "oscuro" : "claro";
+      if (header.dataset.tono !== tono) header.dataset.tono = tono;
+    }
+    function alDesplazar() {
+      if (!pendiente) {
+        pendiente = true;
+        requestAnimationFrame(ajustarTono);
+      }
+    }
+    window.addEventListener("scroll", alDesplazar, { passive: true });
+    window.addEventListener("pageshow", alDesplazar);
     const updateHeaderHeight = () => {
       root.style.setProperty(
         "--altura-cabecera",
         `${Math.ceil(header.getBoundingClientRect().height)}px`,
       );
+      alDesplazar();
     };
     updateHeaderHeight();
     if ("ResizeObserver" in window) {
