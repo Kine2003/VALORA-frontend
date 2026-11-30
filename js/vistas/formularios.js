@@ -1,0 +1,24 @@
+export function nodo(tag, clase, texto) { const el = document.createElement(tag); if (clase) el.className = clase; if (texto !== undefined) el.textContent = texto; return el; }
+export function boton(texto, accion, clase = 'boton-tabla') { const el = nodo('button', clase, texto); el.type = 'button'; el.addEventListener('click', accion); return el; }
+export function campo(nombre, tipo = 'text', valor = '', opciones) {
+  const etiquetas = {idPaquete:'Paquete', idTipoComida:'Tipo de comida', tipo:'Tipo de plato', alergenos:'Alérgenos (opcional)', precioAdicionalCentavos:'Precio adicional por persona (centavos USD)', idOpcion:'Plato', idInsumo:'Ingrediente', idProveedor:'Proveedor', precioUnitario:'Costo por unidad base (USD)', codigoLote:'Código de lote', fechaVencimiento:'Fecha de vencimiento', porciones:'Porciones', cantidad:'Cantidad', password:'Contraseña', correo:'Correo o usuario', nombre:'Nombre'};
+  const label = nodo('label', 'gestion-campo', etiquetas[nombre] || nombre.replaceAll('_', ' '));
+  const input = opciones ? document.createElement('select') : document.createElement('input');
+  if (opciones) { input.append(new Option('Seleccionar', '')); for (const op of opciones) input.append(new Option(op.etiqueta ?? op.nombre ?? op, op.valor ?? op.id ?? op)); }
+  else { input.type = tipo; if (tipo === 'number') input.step = 'any'; }
+  input.name = nombre; input.value = valor ?? ''; label.append(input); return { label, input };
+}
+export function campoTabla(c, original = '') {
+  const tipo = /date/.test(c.tipo) && !c.tipo.includes('timestamp') ? 'date' : /timestamp/.test(c.tipo) ? 'datetime-local' : /int|numeric|decimal|real|double/.test(c.tipo) ? 'number' : 'text';
+  const valor = original && tipo === 'date' ? String(original).slice(0, 10) : original && tipo === 'datetime-local' ? String(original).slice(0, 16) : original;
+  const f = campo(c.nombre, tipo, valor, c.opciones?.length ? c.opciones : undefined);
+  if (/int/.test(c.tipo) && f.input.type === 'number') f.input.step = '1';
+  f.input.required = Boolean(c.requerido);
+  if (c.longitud) f.input.maxLength = c.longitud;
+  return f;
+}
+export function camposRoles(rolesDisponibles = ['USUARIO','CATALOGO','OPERACIONES','FINANZAS','ADMINISTRADOR'].map(codigo => ({codigo,nombre:codigo}))) {
+ const roles=nodo('fieldset');roles.append(nodo('legend','','Permisos'));const checks=[];
+ for(const rol of rolesDisponibles){const label=nodo('label','gestion-rol',rol.nombre),input=document.createElement('input');input.type='checkbox';input.value=rol.codigo;input.checked=rol.codigo==='USUARIO';label.prepend(input);roles.append(label);checks.push(input);}
+ return {roles,checks};
+}

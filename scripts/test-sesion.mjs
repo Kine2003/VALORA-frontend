@@ -1,13 +1,13 @@
-import { fechaPedido, pintarPedidos } from '../js/pedidos.js';
-import { campo, campoTabla, camposRoles } from '../js/gestion.js';
-import { estadoReceta } from '../js/cocina.js';
-import { inicializarCocina } from '../js/cocina.js';
-import { ROLES_EQUIPO, esAdmin, esEquipo } from '../js/sesion.js';
-import { fechaTrabajo, pintarTrabajo } from '../js/equipo.js';
+import { fechaPedido, pintarPedidos } from '../js/vistas/pedidos.js';
+import { campo, campoTabla, camposRoles } from '../js/vistas/formularios.js';
+import { estadoReceta } from '../js/controladores/cocina.js';
+import { inicializarCocina } from '../js/controladores/cocina.js';
+import { ROLES_EQUIPO, esAdmin, esEquipo } from '../js/modelos/sesion.js';
+import { fechaTrabajo, pintarTrabajo } from '../js/vistas/jornada.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { solicitarApi, urlApi } from '../js/api.js';
-import { leerSesion, guardarSesion, borrarSesion, restaurarSesion } from '../js/sesion.js';
+import { solicitarApi, urlApi } from '../js/modelos/api.js';
+import { leerSesion, guardarSesion, borrarSesion, restaurarSesion } from '../js/modelos/sesion.js';
 globalThis.location = { origin: 'https://valora.test', href: 'https://valora.test/admin.html' };
 globalThis.document = { querySelector: () => ({ content: '/' }) };
 const respuesta = (status, cuerpo) => ({ status, ok: status < 400, json: async () => cuerpo });
@@ -137,4 +137,38 @@ test('fecha de pedido válida, ausente o malformada no interrumpe las tarjetas',
   assert.equal((textos(tarjetas).match(/Fecha por confirmar/g)||[]).length,2);
   assert.match(textos(tarjetas),/23.*2026/);
  } finally { globalThis.document=documentoAnterior;globalThis.Option=opcionAnterior; }
+});
+import { admiteSimulacion, descripcionPago, simularPago } from "../js/modelos/pagos.js";
+import { crearEstadoPanel, solicitudesFiltradas } from "../js/modelos/panel.js";
+
+test("el cobro simulado conserva los estados históricos y excluye solicitudes cerradas", async () => {
+  const pedido = { id: "23", tipo: "PEDIDO", estado: "NUEVA", estadoPago: "PENDIENTE_PAGO" };
+  assert.equal(admiteSimulacion(pedido), true);
+  for (const estadoPago of ["PAGADO", "SIMULADO"]) assert.equal(admiteSimulacion({ ...pedido, estadoPago }), false);
+  for (const estado of ["CANCELADA", "RECHAZADA", "ENTREGADA"]) assert.equal(admiteSimulacion({ ...pedido, estado }), false);
+  assert.equal(admiteSimulacion({ ...pedido, tipo: "COTIZACION" }), false);
+  assert.equal(descripcionPago({ ...pedido, estadoPago: "SIMULADO" }), "Pago simulado");
+  assert.equal(descripcionPago({ ...pedido, estadoPago: "PAGADO" }), "Pago registrado");
+  assert.equal(descripcionPago({ ...pedido, metodoPago: "EFECTIVO" }), "Efectivo pendiente");
+  const anterior = globalThis.fetch;
+  globalThis.fetch = async (url, opciones) => {
+    assert.equal(url.pathname, "/api/v1/cuenta/ordenes/23/pago");
+    assert.equal(opciones.method, "POST");
+    assert.deepEqual(JSON.parse(opciones.body), { metodo: "TARJETA" });
+    return respuesta(200, { estadoPago: "SIMULADO" });
+  };
+  try { assert.equal((await simularPago(pedido.id, "TARJETA")).estadoPago, "SIMULADO"); }
+  finally { globalThis.fetch = anterior; }
+});
+
+test("los filtros del panel de solicitudes se combinan sin modificar el modelo", () => {
+  const estado = crearEstadoPanel();
+  estado.solicitudes = [
+    {id: "5", tipo: "PEDIDO", estado: "NUEVA", cliente: "Ana"},
+    {id: "6", tipo: "COTIZACION", estado: "NUEVA", empresa: "Ana Eventos"},
+    {id: "7", tipo: "PEDIDO", estado: "CONFIRMADA", cliente: "Ana"},
+  ];
+  Object.assign(estado, { filtroTexto: " ANA ", filtroEstado: "NUEVA", filtroTipo: "PEDIDO" });
+  assert.deepEqual(solicitudesFiltradas(estado).map(s => s.id), ["5"]);
+  assert.equal(estado.solicitudes.length, 3);
 });

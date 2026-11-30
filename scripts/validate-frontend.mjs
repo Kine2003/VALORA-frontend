@@ -1,5 +1,5 @@
 import { readdir, readFile } from "node:fs/promises";
-import { extname, join, relative } from "node:path";
+import { dirname, extname, join, relative, resolve } from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
@@ -17,6 +17,23 @@ async function recorrer(directorio) {
 }
 
 await recorrer(filesystemRoot);
+
+const archivosLocales = new Set(archivos);
+for (const archivo of archivos.filter(f => [".html", ".css", ".js", ".mjs"].includes(extname(f)))) {
+  const contenido = await readFile(archivo, "utf8");
+  const patrones = {
+    ".html": /(?:src|href)="([^"#?]+)(?:[?#][^"]*)?"/gu,
+    ".css": /url\(["']?([^"')]+)["']?\)/gu,
+    ".js": /(?:from\s*|import\s*\(?\s*)["'](\.[^"']+)["']/gu,
+    ".mjs": /(?:from\s*|import\s*\(?\s*)["'](\.[^"']+)["']/gu,
+  };
+  for (const [, recurso] of contenido.matchAll(patrones[extname(archivo)])) {
+    if (/^[a-z]+:|^\/\/|^#/iu.test(recurso)) continue;
+    if (!archivosLocales.has(resolve(dirname(archivo), recurso))) {
+      throw new Error(`Falta ${recurso} en ${relative(filesystemRoot, archivo)}`);
+    }
+  }
+}
 
 for (const archivo of archivos.filter(ruta => extname(ruta) === ".js" || extname(ruta) === ".mjs")) {
   const resultado = spawnSync(process.execPath, ["--check", archivo], { encoding: "utf8" });
@@ -49,7 +66,7 @@ for (const nombre of ["index.html", "condiciones.html", "privacidad.html", "admi
   }
 }
 
-const api = await readFile(new URL("js/api.js", root), "utf8");
+const api = await readFile(new URL("js/modelos/api.js", root), "utf8");
 if (!api.includes("/api/v1/") || !api.includes("valora-api-url")) {
   throw new Error("La configuración del cliente API no apunta a /api/v1/.");
 }

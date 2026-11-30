@@ -1,5 +1,6 @@
-import { solicitarApi } from './api.js';
-import { nodo, boton, campo } from './gestion.js';
+import { solicitarApi } from '../modelos/api.js';
+import { nodo, boton, campo } from '../vistas/formularios.js';
+import { tabla } from '../vistas/tabla.js';
 export function estadoReceta(r) { return r.capacidad === null ? 'Receta pendiente' : Number(r.capacidad) === 0 ? 'Sin existencias suficientes' : 'Receta completa'; }
 export async function inicializarCocina({registrar,aviso, ruta = 'admin/cocina', permisos = null, datosIniciales = null}) {
  const rutaBase = ruta;
@@ -7,7 +8,7 @@ export async function inicializarCocina({registrar,aviso, ruta = 'admin/cocina',
  let vistaActual = 'Ingredientes';
  const panel=nodo('section','vista-admin');panel.dataset.panel='cocina-operacion';panel.hidden=true;panel.append(nodo('h2','','Cocina e inventario'),nodo('p','admin-descripcion',permisos ? 'Consulta las recetas y existencias para organizar tu trabajo.' : 'Recetas por porción, compras y capacidad según las existencias disponibles.'));const contenido=nodo('div','cocina-contenido');panel.append(contenido);registrar('cocina-operacion','Cocina e inventario',panel);
  async function cargar(){contenido.replaceChildren(nodo('p','admin-ayuda','Cargando cocina…'));try{const datos=datosIniciales ?? await solicitarApi(ruta === 'equipo' ? 'equipo/panel' : ruta);datosIniciales=null;render(datos.cocina ?? datos);}catch(e){contenido.replaceChildren(nodo('p','admin-ayuda',e.message),boton('Reintentar',()=>void cargar()));}}
- function tabla(titulos,filas){const scroll=nodo('div','tabla-scroll'),t=nodo('table','tabla-admin'),head=document.createElement('thead'),tr=document.createElement('tr');for(const titulo of titulos)tr.append(nodo('th','',titulo));head.append(tr);t.append(head);const body=document.createElement('tbody');for(const fila of filas){const r=document.createElement('tr');for(const valor of fila){const td=document.createElement('td');td.append(valor instanceof Node?valor:document.createTextNode(String(valor??'Pendiente')));r.append(td);}body.append(r);}t.append(body);scroll.append(t);return scroll;}
+
  function nombrePlato(r) { return [r.nombre, r.paquete, r.tipoComida, r.tipo].filter(Boolean).join(' · '); }
  function render(datos){contenido.replaceChildren();const tabs=nodo('div','gestion-tabs'),zona=nodo('div','cocina-zona');contenido.append(tabs,zona);
   const ingredientes=datos.ingredientes.map(i=>({id:i.id,nombre:`${i.nombre} (${i.unidad})`})),platos=datos.recetas.map(r=>({id:r.idOpcion,nombre:nombrePlato(r)}));
@@ -92,5 +93,6 @@ export async function inicializarCocina({registrar,aviso, ruta = 'admin/cocina',
   }
   for(const[nombre,accion]of [['Ingredientes',existencias],['Platos',platosNuevos],['Recetas',recetas],['Compras',compras],['Capacidad y producción',capacidad]]){if (nombre !== 'Recetas' && !permite({'Ingredientes':'ingredientes','Platos':'platos','Recetas':'recetas','Compras':'compras','Capacidad y producción':permite('planificar')?'planificar':'produccion'}[nombre])) continue;const b=boton(nombre,()=>{vistaActual=nombre;for(const t of tabs.children)t.setAttribute('aria-pressed',String(t===b));accion();});tabs.append(b);if(nombre===vistaActual)b.dataset.activa='true';}const seleccionada=[...tabs.children].find(b=>b.dataset.activa==='true')||tabs.firstChild;seleccionada?.click();
  }
+ contenido.addEventListener('valora:actualizar',()=>void cargar());
  await cargar();
 }

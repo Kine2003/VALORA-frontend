@@ -1,7 +1,7 @@
 /* Catálogo público del proyecto: Fetch con validación y copia opcional en IndexedDB. */
 import { servidorLocal, urlApi } from "./api.js";
 
-const URL_CATALOGO = new URL("../data/servicios.json", import.meta.url);
+const URL_CATALOGO = new URL("../../data/servicios.json", import.meta.url);
 const NOMBRE_DB = "valora-catalogo";
 const ALMACEN = "catalogos";
 const CLAVE_CACHE = "servicios-v3";

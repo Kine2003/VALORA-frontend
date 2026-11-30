@@ -1,27 +1,41 @@
-# Válora frontend
+# Válora · Frontend
 
-Interfaz de clientes y administradores. Conserva el catálogo e incorpora platos, recetas, compras, existencias y una vista renovada de pedidos propios.
-
-La aplicación autenticada se entrega bajo el mismo origen que la API de VALORA-backend. Usa cookies HttpOnly y conserva solo el usuario público en memoria.
+Interfaz de catering para clientes, personal operativo y administración. Utiliza HTML, CSS y módulos de JavaScript nativos. Las fuentes, las fotografías del catálogo y los estilos se sirven desde el proyecto.
 
 ## Inicio local
 
-Inicia npm start en ../VALORA-backend y abre http://127.0.0.1:3001/.
+Usa Node.js 24 o posterior. Con PostgreSQL y las variables del backend ya configurados, ejecuta desde la carpeta que contiene los dos repositorios:
 
-Para trabajar con un servidor de desarrollo separado, inicia también npm start en esta carpeta y abre http://127.0.0.1:3002/. El servidor local utiliza un proxy bajo /api/ hacia el backend de 3001 para conservar las cookies del mismo origen. API_BASE_URL solo admite destinos HTTP locales.
+```powershell
+cd VALORA-backend
+npm start
+```
 
-## Administrar cocina
+Abre [el sitio local](http://127.0.0.1:3001). La API sirve la interfaz y las rutas `/api/v1/` en el mismo origen. Para trabajar con el servidor de desarrollo del frontend, deja el backend activo y ejecuta `npm start` en otra terminal desde `VALORA-frontend`. Abre [el frontend de desarrollo](http://127.0.0.1:3002). Su proxy admite un backend HTTP local mediante `API_BASE_URL`.
 
-Después del login, admin.valora.1 entra al dashboard. Cocina y catálogo contiene Recetas y existencias, Catálogo y Tablas avanzadas. Puedes crear platos, definir cantidades por porción, registrar compras y planificar producción. Los ingredientes y proveedores se añaden en Inventario y compras.
+## Modelo, vista y controlador
 
-Las 207 opciones existentes se conservan. Una receta sin cantidades aparece pendiente. Para varios platos que comparten ingredientes utiliza la planificación conjunta.
+| Capa | Archivos | Responsabilidad |
+| --- | --- | --- |
+| Modelo | `js/modelos/` | Valida productos y solicitudes, calcula importes en centavos, conserva el carrito, restaura la sesión y consulta la API. El modelo de registros construye las rutas con las claves de cada tabla. |
+| Vista | Páginas HTML, `assets/` y `js/vistas/` | Muestra el catálogo, las órdenes del cliente, las métricas del panel, los servicios de la jornada, los formularios y las tablas. |
+| Controlador | `js/controladores/` | Recibe eventos, coordina las consultas y actualiza las vistas de acceso, tienda, administración, cocina y equipo. |
+| Entrada | `js/app.js` y `js/admin.js` | Carga el controlador del sitio público o del panel. |
 
-Mis pedidos y cotizaciones incluye resumen, filtros, progreso y detalle de platos. Los pagos de prueba se identifican como simulación; no realizan cobros bancarios.
+Por ejemplo, al registrar un pago de prueba desde la cuenta, la vista comunica el pedido y el método al controlador de acceso. El modelo solicita la operación a la API. Si el servidor la acepta, el controlador vuelve a cargar la lista y la tarjeta muestra el estado guardado.
 
-## Verificación y publicación
+## Recorridos de la presentación
 
-Ejecuta npm run validate y npm test. GitHub Actions ejecuta ambas comprobaciones y CodeQL.
+- Desde la portada se consultan paquetes por comida y se solicita una cotización. El cliente autenticado personaliza un paquete, indica la fecha y la entrega, registra su pedido y puede consultarlo en su cuenta.
+- Transferencia y tarjeta usan datos de muestra. Con la simulación habilitada en el backend se registra `SIMULADO`. Efectivo queda pendiente. En la cuenta, las órdenes antiguas con `PAGADO` conservan su etiqueta. No se introducen datos bancarios.
+- El administrador revisa pedidos, clientes y catálogo. En cocina puede definir cantidades por porción, planificar varios platos y registrar producción. Una receta sin cantidades aparece pendiente. En inventario se gestionan ingredientes, lotes y proveedores. En facturación se preparan documentos y se emiten o anulan según su estado.
+- Los quince cargos operativos entran a «Mi jornada». La API indica qué tareas y tablas corresponden a cada cargo. El conductor confirma entregas pendientes, el personal de cocina consulta recetas según sus permisos y contabilidad trabaja con facturas. El servidor valida cada operación.
+- El menú se recorre con Tab. En pantallas pequeñas, Escape cierra la navegación y devuelve el foco al botón que la abrió. Los diálogos se pueden cerrar con el teclado.
 
-Para publicar la aplicación autenticada, Render descarga este frontend al construir el backend y sustituye la configuración API por el mismo origen. Primero hay que publicar ambos repositorios y configurar Render. Editar esta copia local no cambia el sitio remoto anterior.
+## Comprobación
 
-Consulta DESPLIEGUE.md y el README del backend para el orden de publicación.
+Desde esta carpeta, `npm run validate` comprueba sintaxis JavaScript, documentos HTML, catálogos y referencias locales. `npm test` cubre la sesión, los campos dinámicos, las capacidades de los cargos, los filtros del panel y las reglas de la simulación de pago. Estas pruebas usan respuestas de la API en memoria.
+
+La consulta de catálogos puede usar una copia de IndexedDB de hasta siete días tras un fallo de red. Registrar pedidos, consultar cuentas y trabajar en los paneles requiere conexión con la API. La sesión utiliza cookies HttpOnly y el frontend conserva el perfil público en memoria.
+
+Los pasos de publicación están en [DESPLIEGUE.md](DESPLIEGUE.md).

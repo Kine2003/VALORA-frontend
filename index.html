@@ -11,7 +11,7 @@
     <meta name="site-kind" content="other">
     <meta name="valora-api-url" content="">
     <meta name="color-scheme" content="light dark">
-    <title>Válora · Catering empresarial con propósito</title>
+    <title>Válora · Catering empresarial en Quito</title>
     <link rel="icon" href="assets/ValoraLogo.png" type="image/png">
     <link rel="stylesheet" href="assets/vendor/bootstrap-grid.min.css">
     <link rel="stylesheet" href="assets/vendor/tailwind.min.css">
@@ -351,12 +351,12 @@
             <p class="ayuda" id="ayuda-pedido-preparado">Tu orden quedó registrada. Elige cómo pagar ahora o déjala pendiente.</p>
             <pre id="resumen-pedido-preparado" class="resumen-pedido-preparado" tabindex="0" aria-label="Resumen del pedido preparado"></pre>
             <div class="pago-opciones" id="pago-opciones">
-              <p><strong>¿Cómo quieres cancelar tu orden?</strong></p>
+              <p><strong>Elige un método de pago de prueba</strong></p>
               <div class="acciones-tienda">
                 <button type="button" class="boton boton-borde" data-pago="transferencia">Transferencia</button>
                 <button type="button" class="boton boton-borde" data-pago="tarjeta">Tarjeta</button>
                 <button type="button" class="boton boton-borde" data-pago="efectivo">Efectivo</button>
-                <button type="button" class="boton boton-morado" data-pago="despues">Pagar después</button>
+                <button type="button" class="boton boton-morado" data-pago="despues">Dejar pendiente</button>
               </div>
             </div>
             <div class="acciones-tienda"><button id="seguir-comprando" class="boton boton-morado" type="button">Preparar otra orden <span aria-hidden="true">→</span></button></div>
@@ -981,27 +981,27 @@
           <svg class="icono" aria-hidden="true"><use href="#i-close" /></svg>
         </button>
       </div>
-      <h2 id="titulo-pago">Pagar orden</h2>
-      <p id="pago-descripcion" class="ayuda"></p>
+      <h2 id="titulo-pago">Simular pago</h2>
+      <p id="pago-descripcion" class="ayuda" role="status"></p>
       <section id="vista-qr" class="pago-vista" hidden>
         <div class="qr-ficticio" role="img" aria-label="Código QR demostrativo de transferencia">
           <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
         </div>
         <strong id="pago-qr-total"></strong>
-        <p class="ayuda">Demostración. Escanea el código para iniciar la transferencia simulada.</p>
-        <button type="button" class="boton boton-morado" id="confirmar-transferencia">Confirmar transferencia</button>
+        <p class="ayuda">El código es ilustrativo. Confirma para registrar la transferencia de prueba.</p>
+        <button type="button" class="boton boton-morado" id="confirmar-transferencia">Simular transferencia</button>
       </section>
       <form id="formulario-tarjeta" class="pago-vista" hidden>
         <div class="tarjeta-ficticia">
           <p>VÁLORA / DEMO</p>
-          <input name="numero" inputmode="numeric" maxlength="19" placeholder="4242 4242 4242 4242" required>
-          <div><input name="nombre" placeholder="Nombre del titular" required><input name="vencimiento" maxlength="5" placeholder="MM/AA" required></div>
+          <strong>•••• 4242</strong>
+          <p>Tarjeta de prueba</p>
         </div>
-        <button type="submit" class="boton boton-morado">Aceptar pago con tarjeta</button>
+        <button type="submit" class="boton boton-morado">Simular pago con tarjeta</button>
       </form>
       <section id="vista-efectivo" class="pago-vista" hidden>
-        <p>Te conectaremos con el administrador por WhatsApp para coordinar el pago en efectivo.</p>
-        <a id="enlace-pago-efectivo" class="boton boton-morado" target="_blank" rel="noopener noreferrer">Abrir WhatsApp</a>
+        <p>El pedido quedará pendiente de pago en efectivo.</p>
+        <button type="button" id="confirmar-efectivo" class="boton boton-morado">Elegir efectivo de prueba</button>
       </section>
     </dialog>
     <dialog id="dialogo-acceso" class="dialogo-acceso" aria-labelledby="titulo-acceso">
@@ -1155,7 +1155,7 @@
 
       <section id="vista-cuenta" hidden aria-labelledby="titulo-cuenta">
         <p class="acceso-etiqueta">Tu cuenta</p>
-        <h2 id="titulo-cuenta">Hola</h2>
+        <h2 id="titulo-cuenta" tabindex="-1">Hola</h2>
         <p class="cuenta-correo" id="cuenta-correo"></p>
         <h3>Mis pedidos y cotizaciones</h3>
         <ul id="cuenta-solicitudes" class="cuenta-lista"></ul>

@@ -229,22 +229,6 @@ body.panel-admin {
   backdrop-filter: blur(12px);
 }
 
-@media (min-width: 980px) {
-  .admin-app {
-    grid-template-columns: 16.5rem minmax(0, 1fr);
-  }
-
-  .admin-lateral {
-    position: sticky;
-    top: 0;
-    height: 100dvh;
-  }
-
-  .admin-contenido {
-    min-height: 100dvh;
-  }
-}
-
 .admin-menu-toggle {
   display: grid;
   place-items: center;
@@ -313,6 +297,7 @@ body.panel-admin {
 
 .vista-admin {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 1.4rem;
 }
 
@@ -1137,4 +1122,63 @@ body.panel-admin {
 .admin-subnav button:focus-visible { outline:3px solid #9d742d; outline-offset:3px; }
 .admin-subvista { min-width:0; }
 @media(max-width:640px) { .admin-subnav button { flex:1 1 auto; } }
-.panel-admin .gestion-campo { color: #e8e1d5; }
+
+
+/* Superficies de trabajo y estados de selección del panel. */
+:root[data-type="admin"] {
+  --fondo: #181714;
+  --papel: #211f1b;
+  --fondo-calido: #2b2821;
+  --campo: #191815;
+  --borde: #484032;
+  --borde-campo: #85765e;
+  --titulo: #fff8eb;
+  --texto: #e4dac9;
+  --suave: #c3b6a4;
+  --foco: #e9c780;
+}
+.panel-admin .admin-lateral { border-right: 1px solid var(--borde); }
+.panel-admin .admin-menu { gap: .35rem; }
+.panel-admin .admin-menu button { font-size: .9rem; }
+.panel-admin .admin-menu button[aria-current="page"] { color: #ffe5ac; background: #393022; }
+.panel-admin .equipo-servicio, .panel-admin .equipo-metrica, .panel-admin .equipo-vacio,
+.panel-admin .dialogo-gestion, .panel-admin .admin-subnav { background: var(--papel); color: var(--texto); border-color: var(--borde); }
+.panel-admin .equipo-vacio { border-left-color: var(--dorado); }
+.panel-admin .equipo-cabecera { border-radius: .5rem; background: #302a21; }
+.panel-admin .gestion-campo, .panel-admin .admin-subnav button { color: var(--texto); }
+.panel-admin .gestion-campo :is(input, select) { color: var(--titulo); background: var(--campo); border-color: var(--borde-campo); }
+.panel-admin .gestion-error { color: var(--error); }
+.panel-admin .gestion-tabs button[aria-pressed="true"], .panel-admin .admin-subnav button[aria-pressed="true"] {
+  background: #e2c385; color: #231d14; border-color: #e2c385;
+}
+.panel-admin .admin-subnav button:not([aria-pressed="true"]):hover { background: var(--fondo-calido); }
+.panel-admin .tabla-scroll { border-color: var(--borde); }
+.panel-admin .tabla-admin td { vertical-align: middle; }
+.panel-admin .pago-tabla { display: block; color: var(--suave); font-size: .75rem; }
+.panel-admin .estado-publicacion.disponible, .panel-admin .estado-publicacion.portada { color: #afddbc; }
+.panel-admin :is(.admin-ayuda, .metrica-detalle) { font-size: .82rem; }
+.panel-admin :is(button, a, input, select, textarea, [tabindex]):focus-visible { outline: 3px solid var(--foco); outline-offset: 3px; }
+.panel-admin :is(.admin-menu-toggle, .admin-salir, .admin-actualizar, .boton-tabla) { min-height: 44px; min-width: 44px; }
+.panel-admin .admin-contenido, .panel-admin .vista-admin, .panel-admin .gestion-contenido { min-width: 0; }
+.panel-admin #panel-contenido { scroll-margin-top: 5rem; }
+.panel-admin .tabla-admin tbody tr:focus-within { background: var(--fondo-calido); }
+.panel-admin .gestion-form fieldset { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,12rem),1fr)); gap: .35rem 1rem; }
+.panel-admin .gestion-rol { display: flex; align-items: center; gap: .5rem; min-height: 44px; }
+.panel-admin .gestion-rol input { width: 1.1rem; height: 1.1rem; accent-color: var(--dorado); }
+.panel-admin .admin-menu [hidden] { display: none; }
+@media (min-width: 1024px) { #cerrar-menu-panel { display: none; } }
+@media (max-width: 1023px) {
+  #cerrar-menu-panel { align-self: flex-start; }
+  .admin-lateral:not(:focus-within) { visibility: hidden; }
+  .panel-admin.menu-abierto .admin-lateral { visibility: visible; }
+  .panel-admin.menu-abierto .admin-contenido { opacity: .45; }
+}
+@media (max-width: 640px) {
+  .panel-admin .admin-barra-titulo { flex: 1; min-width: 0; }
+  .panel-admin .admin-barra-titulo h1 { font-size: 1.35rem; overflow-wrap: anywhere; }
+  .panel-admin .admin-actualizar { flex: none; }
+}
+
+@media (min-width: 900px) {
+  .panel-admin .metricas { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}

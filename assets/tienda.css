@@ -136,3 +136,6 @@
 /* Mantiene ligero el desplazamiento dentro del diálogo del carrito. */
 .panel-carrito[open] { animation: none; }
 .panel-carrito::backdrop { backdrop-filter: none; }
+
+.tarjeta-ficticia strong { display: block; color: #fff4d9; font-size: 1.6rem; letter-spacing: .12em; }
+.pago-vista .boton { min-height: 44px; }

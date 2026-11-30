@@ -1,11 +1,12 @@
+import { simularPago } from '../modelos/pagos.js';
 /* Controlador: conecta el catálogo, el modelo del carrito y la vista. */
-import { crearLinea, calcularLinea, calcularTotales, formatoMoneda, validarCliente, normalizarCarrito, validarCombinacion, crearResumenPedido, nombreComida } from "./cart.js";
-import { cargarProductos, leerCarrito, guardarCarrito, vaciarCarritoGuardado, leerPreferenciaEntrega, guardarPreferenciaEntrega } from "./repo.js";
-import { mostrarProductos, mostrarConfiguracion, mostrarOpcionesComida, mostrarCarrito, mostrarTotales, actualizarLineaCarrito, mostrarActualizacion } from "./view.js";
+import { crearLinea, calcularLinea, calcularTotales, formatoMoneda, validarCliente, normalizarCarrito, validarCombinacion, crearResumenPedido, nombreComida } from "../modelos/carrito.js";
+import { cargarProductos, leerCarrito, guardarCarrito, vaciarCarritoGuardado, leerPreferenciaEntrega, guardarPreferenciaEntrega } from "../modelos/repositorio-tienda.js";
+import { mostrarProductos, mostrarConfiguracion, mostrarOpcionesComida, mostrarCarrito, mostrarTotales, actualizarLineaCarrito, mostrarActualizacion } from "../vistas/catalogo.js";
 import { inicializarBorrador } from "./borrador.js";
-import { fechaLocal } from "./solicitud.js";
-import { registrarSolicitud, solicitarApi, servidorLocal } from "./api.js";
-import { leerSesion } from "./sesion.js";
+import { fechaLocal } from "../modelos/solicitud.js";
+import { registrarSolicitud, servidorLocal } from "../modelos/api.js";
+import { leerSesion } from "../modelos/sesion.js";
 
 export function inicializarTienda() {
   const buscar = id => document.getElementById(id);
@@ -259,11 +260,7 @@ export function inicializarTienda() {
     event.preventDefault();
     try {
       if (!leerSesion()) {
-        const acceso = document.getElementById("dialogo-acceso");
-        if (typeof acceso?.showModal === "function") {
-          acceso.showModal();
-          document.getElementById("acceso-correo")?.focus();
-        }
+        document.dispatchEvent(new Event("valora:iniciar-sesion"));
         throw new Error("Inicia sesión o crea una cuenta antes de agregar una orden.");
       }
       if (!editando && carrito.lineas.length >= 12) throw new Error("Puedes combinar hasta 12 paquetes. Edita uno existente o quítalo antes de agregar otro.");
@@ -424,11 +421,7 @@ export function inicializarTienda() {
     event.preventDefault();
     if (finalizandoCompra || !comprobante.hidden) return;
     if (!leerSesion()) {
-      const acceso = document.getElementById("dialogo-acceso");
-      if (typeof acceso?.showModal === "function") {
-        acceso.showModal();
-        document.getElementById("acceso-correo")?.focus();
-      }
+      document.dispatchEvent(new Event("valora:iniciar-sesion"));
       anunciar("Inicia sesión o crea una cuenta antes de registrar una orden.");
       return;
     }
@@ -475,6 +468,9 @@ export function inicializarTienda() {
       contenido.hidden = true;
       vacio.hidden = true;
       comprobante.hidden = false;
+      buscar("pago-opciones").hidden = !ordenActualId;
+      buscar("titulo-comprobante").textContent = ordenActualId ? "Pedido registrado #" + ordenActualId : "Resumen del pedido";
+      buscar("ayuda-pedido-preparado").textContent = ordenActualId ? "Puedes probar un método de pago ahora o desde tu cuenta." : "Tu resumen está preparado.";
       buscar("resumen-pedido-preparado").textContent = resumen;
       anunciar("");
       enfocar(buscar("titulo-comprobante"));
@@ -490,26 +486,27 @@ export function inicializarTienda() {
   function cerrarPago() {
     if (dialogoPago?.open) dialogoPago.close();
   }
-  async function registrarPago(metodo) {
-    if (!ordenActualId) throw new Error("No pudimos identificar la orden recién creada.");
-    const resultado = await solicitarApi(`cuenta/ordenes/${ordenActualId}/pago`, {
-      metodo: "POST",
-      cuerpo: { metodo },
-    });
-    return resultado;
-  }
+  let pagoEnCurso = false;
   async function confirmarPago(metodo, mensaje) {
+    if (pagoEnCurso || !ordenActualId) return;
+    pagoEnCurso = true;
+    const controles = [...dialogoPago.querySelectorAll("button")];
+    controles.forEach(control => { control.disabled = true; });
     try {
-      await registrarPago(metodo);
+      await simularPago(ordenActualId, metodo);
       cerrarPago();
       buscar("pago-opciones").hidden = true;
       buscar("titulo-comprobante").textContent = metodo === "EFECTIVO"
-        ? "Coordina el pago con el administrador"
-        : "Pago aceptado · orden activa";
+        ? "Efectivo pendiente"
+        : "Pago simulado";
       buscar("ayuda-pedido-preparado").textContent = mensaje;
       anunciar(mensaje);
+      enfocar(buscar("titulo-comprobante"));
     } catch (error) {
       buscar("pago-descripcion").textContent = error.message;
+    } finally {
+      pagoEnCurso = false;
+      controles.forEach(control => { control.disabled = false; });
     }
   }
   buscar("pago-opciones")?.addEventListener("click", evento => {
@@ -519,7 +516,7 @@ export function inicializarTienda() {
     if (metodo === "despues") {
       buscar("pago-opciones").hidden = true;
       buscar("titulo-comprobante").textContent = "Orden registrada";
-      buscar("ayuda-pedido-preparado").textContent = "Estado: pendiente de pago. Puedes pagarla desde Mis órdenes.";
+      buscar("ayuda-pedido-preparado").textContent = "Puedes simular el pago más adelante desde tu cuenta.";
       return;
     }
     buscar("vista-qr").hidden = metodo !== "transferencia";
@@ -527,21 +524,17 @@ export function inicializarTienda() {
     buscar("vista-efectivo").hidden = metodo !== "efectivo";
     buscar("pago-descripcion").textContent = `Orden #${ordenActualId} · ${formatoMoneda(ordenActualTotal)}`;
     buscar("pago-qr-total").textContent = formatoMoneda(ordenActualTotal);
-    if (metodo === "efectivo") {
-      const texto = encodeURIComponent(`Hola, quiero coordinar el pago en efectivo de la orden #${ordenActualId} por ${formatoMoneda(ordenActualTotal)}.`);
-      buscar("enlace-pago-efectivo").href = `https://wa.me/593995883856?text=${texto}`;
-    }
     dialogoPago.showModal();
   });
   buscar("cerrar-pago")?.addEventListener("click", cerrarPago);
   buscar("confirmar-transferencia")?.addEventListener("click", () =>
-    void confirmarPago("TRANSFERENCIA", "Transferencia aceptada. Tu orden está activa."));
+    void confirmarPago("TRANSFERENCIA", "Transferencia de prueba registrada."));
   buscar("formulario-tarjeta")?.addEventListener("submit", async event => {
     event.preventDefault();
-    await confirmarPago("TARJETA", "Pago con tarjeta aceptado. Tu orden está activa.");
+    await confirmarPago("TARJETA", "Pago de prueba con tarjeta registrado.");
   });
-  buscar("enlace-pago-efectivo")?.addEventListener("click", async () => {
-    await confirmarPago("EFECTIVO", "Solicitud de pago en efectivo enviada. Coordina el pago por WhatsApp.");
+  buscar("confirmar-efectivo")?.addEventListener("click", async () => {
+    await confirmarPago("EFECTIVO", "Seleccionaste efectivo. El pago de prueba queda pendiente.");
   });
 
   buscar("seguir-comprando").addEventListener("click", () => {

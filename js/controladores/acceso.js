@@ -1,7 +1,8 @@
-import { pintarPedidos } from "./pedidos.js";
+import { pintarPedidos } from "../vistas/pedidos.js";
+import { simularPago } from "../modelos/pagos.js";
 /* Acceso de clientes y administradores desde la cabecera del sitio. */
-import { solicitarApi } from "./api.js";
-import { borrarSesion, esAdmin, guardarSesion, leerSesion, restaurarSesion, primerNombre } from "./sesion.js";
+import { solicitarApi } from "../modelos/api.js";
+import { borrarSesion, esAdmin, esEquipo, guardarSesion, leerSesion, restaurarSesion, primerNombre } from "../modelos/sesion.js";
 
 function anunciar(elemento, mensaje) {
   if (!elemento) return;
@@ -26,8 +27,8 @@ export function actualizarBotonCuenta() {
   if (!boton) return;
   const sesion = leerSesion();
   if (esAdmin(sesion)) {
-    if (texto) texto.textContent = "Panel admin";
-    boton.setAttribute("aria-label", "Abrir el panel de administración");
+    if (texto) texto.textContent = esEquipo(sesion) ? "Mi jornada" : "Mi panel";
+    boton.setAttribute("aria-label", esEquipo(sesion) ? "Abrir mi jornada" : "Abrir mi panel de gestión");
   } else if (sesion) {
     if (texto) texto.textContent = primerNombre(sesion.usuario?.nombre);
     boton.setAttribute("aria-label", `Abrir tu cuenta, ${sesion.usuario?.nombre ?? "cliente"}`);
@@ -38,7 +39,7 @@ export function actualizarBotonCuenta() {
 }
 
 export async function inicializarAcceso() {
-  try { await restaurarSesion(); } catch { /* Acceso disponible sin conexión. */ }
+
   const dialogo = document.getElementById("dialogo-acceso");
   const boton = document.getElementById("abrir-acceso");
   if (!dialogo || !boton) return;
@@ -57,11 +58,12 @@ export async function inicializarAcceso() {
   const cuentaCorreo = document.getElementById("cuenta-correo");
   const tituloCuenta = document.getElementById("titulo-cuenta");
   const enlaceAdmin = document.getElementById("cuenta-admin");
-  let cargandoCuenta = false;
+  let revisionCuenta = 0;
 
   function mostrarVista(nombre) {
     for (const [clave, vista] of Object.entries(vistas)) vista.hidden = clave !== nombre;
     dialogo.dataset.vista = nombre;
+    dialogo.setAttribute("aria-labelledby", vistas[nombre].getAttribute("aria-labelledby"));
   }
 
   function abrir(nombre = "login") {
@@ -97,15 +99,26 @@ export async function inicializarAcceso() {
   }
 
   async function cargarSolicitudes(sesion) {
-    if (!listaSolicitudes || cargandoCuenta) return;
-    cargandoCuenta = true;
+    if (!listaSolicitudes) return;
+    const revision = ++revisionCuenta;
     listaSolicitudes.replaceChildren();
     anunciar(estadoCuenta, "Cargando tus solicitudes…");
     try {
       const { solicitudes } = await solicitarApi("cuenta/solicitudes");
+      if (revision !== revisionCuenta) return;
       anunciar(estadoCuenta, "");
-      pintarPedidos(listaSolicitudes, solicitudes, { estado: estadoCuenta, recargar: () => cargarSolicitudes(sesion) });
+      pintarPedidos(listaSolicitudes, solicitudes, {
+        async alPagar(id, metodo) {
+          try {
+            await simularPago(id, metodo);
+            if (revision !== revisionCuenta) return;
+            await cargarSolicitudes(sesion);
+            tituloCuenta?.focus();
+          } catch (error) { anunciar(estadoCuenta, error.message); }
+        },
+      });
     } catch (error) {
+      if (revision !== revisionCuenta) return;
       if (error.estado === 401) {
         borrarSesion();
         actualizarBotonCuenta();
@@ -115,8 +128,6 @@ export async function inicializarAcceso() {
       } else {
         anunciar(estadoCuenta, error.message || "No pudimos cargar tus solicitudes.");
       }
-    } finally {
-      cargandoCuenta = false;
     }
   }
 
@@ -137,11 +148,13 @@ export async function inicializarAcceso() {
         evento.clientY < caja.top || evento.clientY > caja.bottom) dialogo.close();
   });
   dialogo.addEventListener("close", () => {
+    revisionCuenta++;
     if (dialogo.dataset.vista === "cuenta") {
       anunciar(estadoCuenta, "");
       listaSolicitudes?.replaceChildren();
     }
   });
+  document.addEventListener("valora:iniciar-sesion", () => abrir("login"));
 
   document.getElementById("ir-registro")?.addEventListener("click", () => {
     mostrarVista("registro");
@@ -172,6 +185,7 @@ export async function inicializarAcceso() {
       formularioLogin.reset();
       mostrarVista("cuenta");
       pintarCuenta(sesion);
+      tituloCuenta?.focus();
       void cargarSolicitudes(sesion);
     } catch (error) {
       errorLogin.textContent = error.message;
@@ -212,6 +226,7 @@ export async function inicializarAcceso() {
       formularioRegistro.reset();
       mostrarVista("cuenta");
       pintarCuenta(sesion);
+      tituloCuenta?.focus();
       void cargarSolicitudes(sesion);
     } catch (error) {
       errorRegistro.textContent = error.message;
@@ -230,9 +245,12 @@ export async function inicializarAcceso() {
       return;
     }
     borrarSesion();
+    revisionCuenta++;
+    listaSolicitudes?.replaceChildren();
     actualizarBotonCuenta();
     mostrarVista("login");
     anunciar(errorLogin, "Sesión cerrada.");
+    errorLogin.hidden = false;
     document.getElementById("acceso-correo")?.focus();
   });
 
@@ -240,6 +258,7 @@ export async function inicializarAcceso() {
     if (evento.key === "valora-sesion-v1") actualizarBotonCuenta();
   });
 
+  try { await restaurarSesion(); } catch { /* El formulario también permite reintentar la conexión. */ }
   actualizarBotonCuenta();
 
   // Accesos directos: ?acceso=1 o #acceso abren el inicio de sesión.

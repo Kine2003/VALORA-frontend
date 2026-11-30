@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es" data-type="admin">
+<html lang="es" data-type="admin" data-theme="dark">
   <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -37,6 +37,7 @@
           <span>Válora<small>Panel administrativo</small></span>
         </a>
 
+        <button id="cerrar-menu-panel" class="boton-tabla" type="button">Cerrar menú</button>
         <nav class="admin-menu" aria-label="Secciones del panel">
           <button type="button" data-vista="resumen" aria-current="page">
             <svg class="icono" aria-hidden="true"><use href="#i-grid" /></svg>
@@ -83,11 +84,11 @@
           </button>
           <div class="admin-barra-titulo">
             <p id="admin-eyebrow">Panel administrativo</p>
-            <h1 id="titulo-vista">Resumen</h1>
+            <h1 id="titulo-vista" tabindex="-1">Resumen</h1>
           </div>
           <div class="admin-barra-acciones">
             <a href="index.html" class="admin-enlace">Ver sitio</a>
-            <button type="button" class="boton boton-borde admin-actualizar" id="actualizar-panel">
+            <button type="button" class="boton boton-borde admin-actualizar" id="actualizar-panel" aria-label="Actualizar la sección actual">
               <svg class="icono" aria-hidden="true"><use href="#i-refresh" /></svg>
               <span>Actualizar</span>
             </button>
@@ -97,13 +98,13 @@
         <main id="panel-contenido" tabindex="-1">
           <p class="admin-aviso" id="aviso-admin" role="status" aria-live="polite"></p>
 
-          <section class="vista-admin" data-panel="resumen" aria-labelledby="titulo-resumen">
+          <section class="vista-admin" data-panel="resumen" hidden aria-labelledby="titulo-resumen">
             <div class="admin-encabezado">
               <div>
-                <p class="admin-etiqueta">Vista general</p>
-                <h2 id="titulo-resumen">Lo que está pasando</h2>
+
+                <h2 id="titulo-resumen">Actividad de catering</h2>
                 <p class="admin-descripcion">
-                  Pedidos, cotizaciones y clientes registrados en la base de datos.
+                  Pedidos y cotizaciones recibidos, con los servicios pendientes de atención.
                 </p>
               </div>
               <p class="admin-fecha" id="fecha-panel"></p>

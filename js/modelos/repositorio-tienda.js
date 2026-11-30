@@ -1,8 +1,8 @@
 /* Acceso a datos públicos y preferencias. No guarda datos de pago ni envía pedidos. */
-import { normalizarCarrito, validarProductos } from "./cart.js";
+import { normalizarCarrito, validarProductos } from "./carrito.js";
 import { servidorLocal, urlApi } from "./api.js";
 
-const URL_PRODUCTOS = new URL("../data/productos.json", import.meta.url);
+const URL_PRODUCTOS = new URL("../../data/productos.json", import.meta.url);
 const CLAVE_CARRITO = "valora-carrito-v1";
 const NOMBRE_DB = "valora-tienda";
 const ALMACEN = "catalogos";

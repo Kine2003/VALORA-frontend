@@ -1,5 +1,5 @@
 /* Vista: crea elementos y presenta datos; las reglas de precio viven en cart.js. */
-import { calcularLinea, calcularTotales, formatoMoneda, nombreComida, obtenerOferta, TIPOS_COMIDA } from "./cart.js";
+import { calcularLinea, calcularTotales, formatoMoneda, nombreComida, obtenerOferta, TIPOS_COMIDA } from "../modelos/carrito.js";
 
 export function mostrarServicios(servicios) {
   const tarjetas = Object.entries(servicios).map(([id, servicio]) => {
@@ -213,4 +213,22 @@ export function mostrarCarrito(carrito, productos, entrega) {
   document.querySelector(".acceso-carrito").setAttribute("aria-label", `Ver mis órdenes, ${carrito.lineas.length} ${carrito.lineas.length === 1 ? "paquete" : "paquetes"}`);
   mostrarActualizacion(carrito);
   mostrarTotales(carrito.lineas, productos, entrega);
+}
+
+export function mostrarErrorServicios(estado) {
+  estado.replaceChildren("No pudimos cargar las soluciones. Puedes reintentar o ");
+  const contacto = document.createElement("a");
+  contacto.href = "#contacto";
+  contacto.textContent = "contactarnos directamente";
+  estado.append(contacto, ".");
+}
+
+export function mostrarIncluye(lista, incluye) {
+  const fragmento = document.createDocumentFragment();
+  for (const texto of incluye) {
+    const item = document.createElement("li");
+    item.textContent = texto;
+    fragmento.append(item);
+  }
+  lista.replaceChildren(fragmento);
 }
