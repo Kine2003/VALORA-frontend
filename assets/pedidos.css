@@ -35,3 +35,132 @@
 }
 
 .pedido-resumen-cambio { white-space:pre-wrap; overflow-wrap:anywhere; font:inherit; font-size:.85rem; }
+/* Cuenta del cliente y centro de avisos compartido. */
+.cuenta-pagina { background:var(--fondo); }
+.pedidos-nav { min-height:4.7rem; flex-wrap:nowrap; }
+.cuenta-navegacion { display:flex; align-items:center; gap:clamp(.5rem,2vw,1.8rem); }
+.cuenta-navegacion > a { display:inline-flex; align-items:center; min-height:44px; text-decoration:none; font-size:.85rem; font-weight:700; }
+.cuenta-navegacion > a[aria-current] { color:var(--foco); text-decoration:underline; text-underline-offset:.4em; }
+#campana-avisos { position:relative; width:44px; min-width:44px; height:44px; padding:0; overflow:visible; }
+.campana-contador { position:absolute; right:-.2rem; top:-.2rem; display:grid; place-items:center; min-width:1.2rem; min-height:1.2rem; padding:0 .22rem; border:2px solid var(--papel); border-radius:1rem; background:#78381f; color:#fff; font:800 .65rem/1 Manrope,sans-serif; }
+.cuenta-portada { position:relative; isolation:isolate; overflow:hidden; color:#eee3d3; background:#211c16; }
+.cuenta-portada > img { position:absolute; z-index:-2; right:0; top:0; width:54%; height:100%; object-fit:cover; object-position:50% 51%; }
+.cuenta-portada::after { content:""; position:absolute; z-index:-1; inset:0; background:linear-gradient(90deg,#211c16 0%,#211c16 44%,rgb(33 28 22 / 78%) 58%,rgb(33 28 22 / 12%) 78%); }
+.cuenta-portada .contenedor { padding-block:clamp(1.6rem,3.5vw,3rem) clamp(2.2rem,5vw,4.4rem); }
+.cuenta-portada p { max-width:min(47ch,53%); font-size:clamp(.88rem,1.3vw,1rem); }
+.cuenta-portada .cuenta-ruta { display:flex; gap:.65rem; align-items:center; color:#e0caa6; font-size:.78rem; }
+.cuenta-ruta a { display:inline-flex; align-items:center; min-height:32px; }
+.cuenta-portada h1 { margin:.6rem 0 .8rem; color:#fff9ec; font:400 clamp(3.65rem,7vw,6.5rem)/.98 var(--serif); letter-spacing:-.045em; }
+.cuenta-portada h1 em { color:#e6c993; font-family:inherit; }
+.pedidos-pagina { max-width:78rem; padding-block:clamp(1.2rem,3vw,2.5rem) clamp(3rem,6vw,6rem); }
+#estado-pedidos:not(:empty) { margin-bottom:1rem; padding:.65rem 1rem; border-inline-start:3px solid var(--dorado); background:var(--papel); }
+.pedidos-pagina .cuenta-lista { gap:0; margin:0; }
+.cuenta-cifras { display:grid; grid-template-columns:1fr 1fr 1.35fr; margin-bottom:2rem; border-block:1px solid var(--borde-campo); }
+.cuenta-cifras > div { display:grid; gap:.15rem; padding:clamp(.75rem,2vw,1.4rem); }
+.cuenta-cifras > div + div { border-inline-start:1px solid var(--borde); }
+.cuenta-cifras small,.orden-folio,.orden-datos dt,.orden-contacto dt,.orden-importe small,.factura-datos dt { color:var(--suave); font-size:.72rem; font-weight:750; letter-spacing:.025em; }
+.cuenta-cifras strong { color:var(--titulo); font:400 clamp(1.95rem,3.5vw,3rem)/1 var(--serif); }
+.orden-barra,.orden-filtros,.orden-cabeza,.orden-tracking-cabecera,.orden-acciones,.cuenta-dialogo-cabecera,.campana-acciones { display:flex; align-items:center; flex-wrap:wrap; gap:.7rem 1rem; }
+.orden-barra,.orden-cabeza,.orden-tracking-cabecera,.cuenta-dialogo-cabecera { justify-content:space-between; }
+.orden-barra { margin-bottom:1rem; align-items:end; }
+.orden-barra h2,.cuenta-bienvenida h2 { margin:0; font:400 clamp(2.25rem,4vw,3.25rem)/1.12 var(--serif); }
+.orden-filtros label,.orden-pago-acciones label,.factura-selector { display:grid; gap:.15rem; font-size:.77rem; font-weight:700; }
+.orden-filtros select,.orden-pago-acciones select,.factura-selector select { width:100%; min-height:44px; padding:.45rem .8rem; border:1px solid var(--borde-campo); border-radius:.4rem; background:var(--papel); color:var(--titulo); }
+.pedidos-pagina .pedidos-tarjetas { display:grid; grid-template-columns:minmax(0,1fr); gap:1.3rem; }
+.orden-ficha,.cuenta-bienvenida { min-width:0; padding:clamp(1.15rem,3.5vw,2.6rem); border:1px solid var(--borde); border-radius:.85rem; background:var(--papel); box-shadow:0 4px 16px rgb(40 30 18 / 4%); }
+.orden-ficha { scroll-margin-top:6rem; }
+.orden-cabeza { align-items:start; flex-wrap:nowrap; }
+.orden-cabeza h3 { margin:.15rem 0 0; font:400 clamp(1.85rem,3.8vw,3rem)/1.08 var(--serif); letter-spacing:-.035em; }
+.orden-folio { color:var(--foco); }
+.orden-importe { flex:none; display:grid; text-align:right; }
+.orden-importe strong { color:var(--titulo); font-size:clamp(1.15rem,2.5vw,1.7rem); font-variant-numeric:tabular-nums; }
+.orden-datos,.orden-contacto,.factura-datos { display:grid; grid-template-columns:repeat(auto-fit,minmax(8.5rem,1fr)); gap:.8rem 1.2rem; margin:1.25rem 0; }
+.orden-datos dd,.orden-contacto dd,.factura-datos dd { margin:0; font-size:.92rem; color:var(--titulo); }
+.orden-tracking { padding:1rem clamp(.85rem,2vw,1.5rem); background:var(--fondo); border-radius:.55rem; }
+.orden-tracking h4 { margin:0; color:var(--titulo); font-size:.88rem; }
+.orden-pasos { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); margin:.9rem 0 0; padding:0; }
+.orden-pasos li { position:relative; min-width:0; color:var(--suave); font-size:.72rem; padding:.2rem .3rem 0 0; }
+.orden-pasos li::before { content:""; display:block; width:.68rem; height:.68rem; border-radius:50%; margin:0 0 .4rem; background:var(--papel); border:2px solid var(--borde-campo); }
+.orden-pasos li:not(:last-child)::after { content:""; position:absolute; left:.68rem; right:0; top:.48rem; height:2px; background:var(--borde-campo); opacity:.55; }
+.orden-pasos .alcanzado::before,.orden-pasos .alcanzado:not([aria-current])::after { background:var(--foco); border-color:var(--foco); opacity:1; }
+.orden-pasos [aria-current] { color:var(--foco); font-weight:800; }
+.orden-detalle { margin-top:.4rem; border-bottom:1px solid var(--borde); }
+.orden-detalle summary { display:list-item; padding:.7rem .1rem; min-height:44px; color:var(--titulo); font-weight:700; cursor:pointer; }
+.orden-detalle summary::marker { color:var(--foco); }
+.orden-detalle > p { margin:.25rem 0 1rem; }
+.orden-detalle .pedido-linea { display:flex; justify-content:space-between; align-items:start; gap:1rem; border-color:var(--borde); font-size:.9rem; }
+.pedido-linea small { flex:none; color:var(--suave); }
+.orden-contacto { grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr)); }
+.orden-acciones { margin-top:1rem; }
+.cuenta-control { display:inline-flex; justify-content:center; align-items:center; min-height:44px; padding:.5rem 1rem; border:1px solid var(--borde-campo); border-radius:.45rem; color:var(--titulo); background:var(--papel); font-size:.82rem; font-weight:700; }
+.cuenta-control:hover,.cuenta-control:focus-visible { background:var(--fondo-calido); }
+.orden-pago-acciones { display:flex; align-items:end; flex-wrap:wrap; gap:.75rem; }
+.orden-cobro .pedido-nota { color:var(--suave); margin-bottom:1rem; }
+.cuenta-bienvenida p { margin:.65rem 0; }
+.cuenta-bienvenida .boton,.cuenta-bienvenida .cuenta-control { margin-top:.8rem; }
+.centro-avisos,.factura-dialogo { width:min(35rem,calc(100% - 1.25rem)); max-height:85dvh; padding:clamp(1.15rem,3vw,2rem); border:1px solid var(--borde); border-top:3px solid var(--dorado); border-radius:.85rem; background:var(--papel); color:var(--texto); overflow:auto; overscroll-behavior:contain; }
+.centro-avisos::backdrop,.factura-dialogo::backdrop { background:rgb(25 19 13 / 58%); }
+.cuenta-dialogo-cabecera { flex-wrap:nowrap; margin-bottom:1rem; }
+.cuenta-dialogo-cabecera h2 { margin:0; font:400 clamp(1.85rem,4vw,2.5rem)/1.08 var(--serif,Georgia,serif); letter-spacing:-.035em; }
+.campana-lista li { padding:.85rem 0; border-top:1px solid var(--borde); }
+.campana-lista small,.campana-lista strong { display:block; }
+.campana-lista small { color:var(--suave); font-size:.72rem; }
+.campana-lista .sin-leer small { color:var(--foco); font-weight:750; }
+.campana-lista .sin-leer small::before { content:""; display:inline-block; width:.45rem; height:.45rem; border-radius:100%; margin-right:.4rem; background:var(--foco); }
+.campana-lista p,.campana-estado { font-size:.9rem; margin:.15rem 0; }
+.aviso-enlace { display:inline-flex; align-items:center; min-height:44px; color:var(--foco); font-size:.8rem; font-weight:750; }
+.campana-acciones { margin-top:1rem; }
+.campana-anuncio { position:fixed; z-index:200; inset:auto 1rem 1rem auto; margin:0; width:max-content; max-width:min(26rem,calc(100% - 2rem)); padding:.85rem 1.1rem; border:1px solid #a88c61; border-radius:.6rem; background:#30271f; color:#fff8e8; box-shadow:0 .5rem 2rem #20170d33; font-size:.87rem; }
+.campana-anuncio:not(.visible),.cuenta-pagina [hidden],.centro-avisos [hidden],.campana-contador[hidden],.factura-dialogo [hidden] { display:none; }
+.factura-dialogo { width:min(46rem,calc(100% - 1.25rem)); }
+.factura-selector { margin-bottom:1rem; }
+.factura-hoja { padding:clamp(.85rem,3vw,1.75rem); background:#fffefb; border:1px solid #ddcfb7; color:#352e26; }
+.factura-hoja > header { display:flex; justify-content:space-between; gap:1rem; padding-bottom:1rem; border-bottom:2px solid #96753d; }
+.factura-hoja h3,.factura-datos dd { color:#30261d; }
+.factura-hoja dt { color:#695b49; }
+.factura-marca { display:flex; gap:.4rem; align-items:center; align-self:start; font:400 clamp(1.6rem,3vw,2.4rem)/1 var(--serif,Georgia,serif); }
+.factura-marca img { width:2.5rem; }
+.factura-hoja header p,.factura-hoja header small { font-size:.78rem; }
+.factura-lineas { width:100%; min-width:0; border-collapse:collapse; font-size:.83rem; line-height:1.45; }
+.factura-lineas tbody tr:nth-child(even) { background:#f6f2e9; }
+.factura-leyenda { color:#675a49; font-size:.78rem; }
+.factura-lineas th,.factura-lineas td { padding:.6rem .3rem; border-bottom:1px solid #ddcfb7; text-align:right; }
+.factura-lineas th:first-child,.factura-lineas td:first-child { text-align:left; }
+.factura-total { display:flex; justify-content:flex-end; align-items:baseline; gap:1rem; margin:1rem 0; color:#30261d; }
+.factura-total strong { font-size:1.4rem; }
+.factura-dialogo > .boton { margin-top:1rem; }
+@media(max-width:650px) {
+  .barra-navegacion:has(#campana-avisos) > .marca { flex:1 1 0; }
+  .cuenta-portada > img { width:77%; }
+  .cuenta-portada::after { background:linear-gradient(90deg,#211c16 1%,rgb(33 28 22 / 97%) 26%,rgb(33 28 22 / 74%) 64%,rgb(33 28 22 / 28%)); }
+  .cuenta-portada p { max-width:min(30ch,78%); }
+  .cuenta-cifras { grid-template-columns:.85fr .8fr 1.2fr; margin-bottom:1.4rem; }
+  .cuenta-cifras > div { padding:.7rem .45rem; }
+  .cuenta-cifras small { font-size:.65rem; }
+  .cuenta-cifras strong { font-size:clamp(1.35rem,6vw,1.95rem); }
+  .orden-filtros { display:grid; grid-template-columns:1fr 1fr; width:100%; gap:.6rem; }
+  .orden-datos { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .orden-pasos { grid-template-columns:repeat(3,minmax(0,1fr)); gap:.55rem 0; }
+  .orden-pasos li:nth-child(3)::after { display:none; }
+  .cuenta-navegacion { gap:.6rem; }
+}
+@media(max-width:450px) {
+  .pedidos-nav { gap:.35rem; }
+  .pedidos-nav .marca { gap:.3rem; }
+  .pedidos-nav .marca-wordmark { font-size:1.6rem; }
+  .pedidos-nav .marca-wordmark small { display:none; }
+  .pedidos-nav .logo-simbolo { width:2rem; height:2rem; }
+  .cuenta-navegacion > a { font-size:.78rem; }
+  .orden-cabeza { flex-wrap:wrap; }
+  .orden-importe { display:flex; align-items:baseline; flex-wrap:wrap; gap:.5rem; }
+}
+@media print {
+  body:has(.factura-dialogo[open]) { display:block; overflow:visible; background:white; }
+  body:has(.factura-dialogo[open]) > :not(.factura-dialogo) { display:none !important; }
+  .factura-dialogo[open] { position:static; width:100%; max-width:none; height:auto; max-height:none; margin:0; padding:0; overflow:visible; border:none; box-shadow:none; background:white; color:black; }
+  .factura-dialogo::backdrop { background:transparent; }
+  .factura-dialogo > :not(.factura-contenido) { display:none !important; }
+  .factura-hoja { padding:0; border:none; }
+  .factura-lineas thead { display:table-header-group; }
+  .factura-lineas tr,.factura-total { break-inside:avoid; }
+}

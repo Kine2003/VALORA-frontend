@@ -344,7 +344,7 @@ h2 em { font: inherit; font-style: italic; }
     clip-path: inset(0);
   }
   .cabecera:has(.navegacion-principal) { overflow: clip; }
-  .navegacion-principal ul { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; }
+  .navegacion-principal ul { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 0; }
   .navegacion-principal .nav-cotizar-movil { display: none; }
   .navegacion-principal li + li { border-left: 1px solid rgb(229 201 147 / 22%); }
   :root[data-type="service"] .navegacion-principal a {

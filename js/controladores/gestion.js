@@ -1,6 +1,8 @@
 import { tablaRegistros } from '../vistas/tabla.js';
 import { leerRegistros, guardarRegistro, eliminarRegistro, valoresFormulario } from '../modelos/registros.js';
 import { solicitarApi } from '../modelos/api.js';
+import { abrirFacturasPedidos } from './facturas-pedidos.js';
+import { leerSesion } from '../modelos/sesion.js';
 import { nodo, boton, campo, campoTabla, camposRoles } from "../vistas/formularios.js";
 export async function inicializarGestion({ registrar, aviso }) {
  const { secciones, rolesDisponibles } = await solicitarApi('admin/gestion');
@@ -52,6 +54,15 @@ export async function inicializarGestion({ registrar, aviso }) {
    const error=nodo('p','gestion-error');error.setAttribute('role','alert');const enviar=nodo('button','boton','Guardar registro');enviar.type='submit';form.append(grid,error,enviar,boton('Cancelar',()=>dialogo.close()));dialogo.append(form);document.body.append(dialogo);dialogo.addEventListener('close',()=>dialogo.remove());form.addEventListener('submit',async e=>{e.preventDefault();enviar.disabled=true;try{const valores = valoresFormulario(entradas, !registro);await guardarRegistro(tabla, registro, valores);dialogo.close();await cargar();aviso('Registro guardado.');}catch(e){error.textContent=e.message;}finally{enviar.disabled=false;}});dialogo.showModal();form.querySelector('input,select')?.focus();
   }
   for(const tabla of seccion.tablas){const b=boton(tabla.etiqueta,()=>{pagina=1;buscar='';void cargar(tabla);});b.dataset.tabla=tabla.nombre;tabs.append(b);}
+  if(seccion.tablas.some(t=>t.nombre==='factura') && leerSesion()?.usuario?.roles.includes('ADMINISTRADOR')) {
+    const facturas=boton('Facturas de pedidos',()=>{
+      turno++;
+      for(const tab of tabs.children)tab.setAttribute('aria-pressed',String(tab===facturas));
+      abrirFacturasPedidos(contenido);
+    });
+    facturas.setAttribute('aria-pressed','false');
+    tabs.prepend(facturas);
+  }
   if(seccion.tablas.length)void cargar(seccion.tablas[0]);
  }
 }

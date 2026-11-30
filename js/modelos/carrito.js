@@ -210,6 +210,7 @@ function fechaValida(fecha) {
 /** Los textos de este mapa se relacionan con cada campo mediante aria-describedby. */
 export function validarCliente(valores, hoy = fechaLocal()) {
   const errores = {};
+  if (valores && "motivo" in valores && (!valores.motivo.trim() || valores.motivo.trim().length > 120)) errores.motivo = "Escribe un nombre para la orden de hasta 120 caracteres.";
   const texto = (clave) => typeof valores?.[clave] === "string" ? valores[clave].trim() : "";
   const nombre = texto("nombre");
   if (nombre.length < 3 || nombre.length > 80 || !/^[\p{L}\p{M}][\p{L}\p{M} '\u2019-]*[\p{L}\p{M}]$/u.test(nombre)) errores.nombre = "Escribe tu nombre: entre 3 y 80 caracteres, sin números.";

@@ -6,6 +6,7 @@ export function mostrarPropuesta(cambio, productos = []) {
   const caja = nodo("section", "cambio-propuesto");
   caja.append(nodo("h3", "", "Cambios pendientes de aprobación"));
   const c = cambio.contacto;
+  if (c.motivo) caja.append(nodo("strong", "", c.motivo));
   caja.append(nodo("p", "", [c.nombre, c.correo, c.telefono].filter(Boolean).join(" · ")),
     nodo("p", "", presentarFecha(c.fecha) + " · " + c.hora),
     nodo("p", "", c.entrega === "domicilio" ? "Entrega en " + c.direccion : "Retiro coordinado"));

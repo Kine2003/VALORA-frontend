@@ -119,7 +119,7 @@
             <svg class="icono" aria-hidden="true"><use href="#i-user" /></svg>
             <span class="acceso-cuenta-texto" id="acceso-cuenta-texto">Iniciar sesión</span>
           </button>
-          <a id="campana-avisos" class="boton-icono" href="pedidos.html#avisos" aria-label="Ver notificaciones" title="Notificaciones" hidden><svg class="icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M5 17h14l-2-3V9a5 5 0 0 0-10 0v5zM10 20a2 2 0 0 0 4 0"/></svg></a>
+          <a id="campana-avisos" class="boton-icono" href="pedidos.html#avisos" aria-label="Ver notificaciones" title="Notificaciones"><svg class="icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M5 17h14l-2-3V9a5 5 0 0 0-10 0v5zM10 20a2 2 0 0 0 4 0"/></svg></a>
           <button
             id="tema-toggle"
             class="boton-icono solo-js"
@@ -335,6 +335,7 @@
             <form id="datos-pedido" class="datos-pedido" aria-labelledby="titulo-datos-pedido" aria-describedby="ayuda-pedido">
               <div><h3 id="titulo-datos-pedido">¿Cuándo y para quién?</h3><p id="ayuda-pedido">Completa los campos obligatorios (*) con tus datos de contacto y el horario de este servicio. Para otra comida u horario, prepara un pedido separado.</p></div>
               <fieldset><legend class="sr-only">Contacto y datos del evento</legend><div class="campos-pedido">
+                <div class="campo campo-ancho"><label for="pedido-motivo">Nombre de la orden *</label><input type="text" id="pedido-motivo" name="motivo" required maxlength="120" placeholder="Ej. Almuerzo de fin de año" aria-describedby="ayuda-motivo error-pedido-motivo"><p id="ayuda-motivo" class="ayuda">Usaremos este nombre para identificar tu evento en los pedidos y avisos.</p><p id="error-pedido-motivo" class="mensaje-error" hidden></p></div>
                 <div class="campo"><label for="pedido-nombre">Nombre y apellido *</label><input type="text" id="pedido-nombre" name="nombre" autocomplete="name" required minlength="3" maxlength="80" aria-describedby="error-pedido-nombre"><p id="error-pedido-nombre" class="mensaje-error" hidden></p></div>
                 <div class="campo"><label for="pedido-correo">Correo electrónico *</label><input id="pedido-correo" name="correo" type="email" autocomplete="email" required maxlength="120" aria-describedby="error-pedido-correo"><p id="error-pedido-correo" class="mensaje-error" hidden></p></div>
                 <div class="campo"><label for="pedido-telefono">Teléfono *</label><input id="pedido-telefono" name="telefono" type="tel" autocomplete="tel" required maxlength="30" pattern="\+?[0-9\s()\-]{9,30}" placeholder="Ej. +593 99 588 3856" aria-describedby="error-pedido-telefono"><p id="error-pedido-telefono" class="mensaje-error" hidden></p></div>

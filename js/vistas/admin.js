@@ -72,7 +72,7 @@ export function renderSolicitudes(estadoApp, acciones) {
 
     const celdaSolicitud = crear("td", "celda-principal");
     celdaSolicitud.append(
-      crear("strong", "", `${solicitud.tipo === "PEDIDO" ? "Pedido" : "Cotización"} #${solicitud.id}`),
+      crear("strong", "", [solicitud.motivo, `${solicitud.tipo === "PEDIDO" ? "Pedido" : "Cotización"} #${solicitud.id}`].filter(Boolean).join(" · ")),
       crear("small", "", `Registrada ${fechaHora(solicitud.creadoEn)}`),
     );
 
@@ -207,7 +207,7 @@ export function renderCatalogo(productos, { abrirProducto, actualizarDisponibili
 
 export function renderDetalle(solicitud, { editable, actualizarEstado, gestionar, editarSolicitud, decidirCambio, productos }) {
   $("detalle-codigo").textContent = `Solicitud #${solicitud.id}`;
-  $("detalle-titulo").textContent = `${solicitud.tipo === "PEDIDO" ? "Pedido" : "Cotización"} de ${solicitud.cliente}`;
+  $("detalle-titulo").textContent = solicitud.motivo || `${solicitud.tipo === "PEDIDO" ? "Pedido" : "Cotización"} de ${solicitud.cliente}`;
   const cuerpo = $("detalle-cuerpo");
   cuerpo.replaceChildren();
 

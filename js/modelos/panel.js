@@ -32,7 +32,7 @@ export function solicitudesFiltradas(estadoApp) {
     if (estadoApp.filtroTipo && solicitud.tipo !== estadoApp.filtroTipo) return false;
     if (estadoApp.filtroEstado && solicitud.estado !== estadoApp.filtroEstado) return false;
     if (!texto) return true;
-    return [solicitud.id, solicitud.cliente, solicitud.correo, solicitud.empresa]
+    return [solicitud.id, solicitud.motivo, solicitud.cliente, solicitud.correo, solicitud.empresa]
       .some(valor => String(valor ?? "").toLowerCase().includes(texto));
   });
 }

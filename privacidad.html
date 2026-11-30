@@ -12,24 +12,22 @@
     <title>Información de privacidad · Válora</title>
     <link rel="icon" href="assets/ValoraLogo.png" type="image/png">
     <link rel="stylesheet" href="assets/styles.css">
+    <link rel="stylesheet" href="assets/pedidos.css">
     <link rel="stylesheet" href="assets/print.css" media="print">
     <script src="js/app.js" type="module"></script>
   </head>
   <body>
     <a class="skip-link" href="#main-content">Saltar al contenido principal</a>
     <header class="cabecera">
-      <div class="contenedor barra-navegacion">
-        <a class="marca" href="index.html" aria-label="Válora, inicio">
-          <img
-            src="assets/valoraHD.png"
-            alt="Válora Catering Empresarial"
-            width="1536"
-            height="1024"
-            class="logo-hd">
-        </a>
-        <a class="boton boton-borde" href="index.html">Volver al inicio</a>
-      </div>
-    </header>
+    <div class="contenedor pedidos-nav">
+      <a class="marca" href="index.html" aria-label="Válora, inicio"><img class="logo-simbolo" src="assets/logo-valora.svg" alt="" width="48" height="48"><span class="marca-wordmark">Válora<small>CATERING EMPRESARIAL</small></span></a>
+      <nav class="cuenta-navegacion" aria-label="Navegación principal">
+        <a href="index.html#paquetes">Catálogo</a>
+        <a href="pedidos.html">Mis pedidos</a>
+        <a id="campana-avisos" class="boton-icono" href="pedidos.html#avisos" aria-label="Ver notificaciones" title="Notificaciones"><svg class="icono" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 17h14l-2-3V9a5 5 0 0 0-10 0v5zM10 20a2 2 0 0 0 4 0"/></svg></a>
+      </nav>
+    </div>
+  </header>
 
     <main id="main-content" class="contenedor pagina-informativa" tabindex="-1">
       <p class="etiqueta">INFORMACIÓN DEL SITIO</p>

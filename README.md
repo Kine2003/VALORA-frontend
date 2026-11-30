@@ -26,6 +26,8 @@ Por ejemplo, al registrar un pago de prueba desde la cuenta, la vista comunica e
 
 ## Recorridos de la presentación
 
+Al registrar una orden, escribe el nombre del evento (por ejemplo, «Almuerzo de aniversario»). En **Mis pedidos** puedes seguirla por nombre y número, abrir sus avisos y consultar la factura de demostración después del pago. La campana indica los avisos sin leer. En el panel administrativo, **Notificaciones** permite buscar por nombre o número; **Facturación → Facturas de pedidos** reúne los comprobantes de pagos y permite corregir datos de facturación indicando el motivo.
+
 En **Mis órdenes** se prepara la selección. En [Mis pedidos](https://valora-api-9thl.onrender.com/pedidos.html) se consultan pedidos, pagos y avisos, y se envían propuestas de cambio. El administrador abre **Notificaciones**, revisa la propuesta y puede aprobarla o rechazarla. El plazo de pago de los pedidos nuevos se muestra según la fecha del evento en Ecuador. La sección de cocina permite editar los costos por unidad y el factor de venta o establecer un precio manual.
 
 - Desde la portada se consultan paquetes por comida y se solicita una cotización. El cliente autenticado personaliza un paquete, indica la fecha y la entrega, registra su pedido y puede consultarlo en su cuenta.

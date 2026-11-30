@@ -1,6 +1,7 @@
 /* Acceso de clientes y administradores desde la cabecera del sitio. */
 import { solicitarApi } from "../modelos/api.js";
 import { borrarSesion, esAdmin, esEquipo, guardarSesion, leerSesion, restaurarSesion, primerNombre } from "../modelos/sesion.js";
+import { inicializarCampana } from "./campana.js";
 
 function anunciar(elemento, mensaje) {
   if (!elemento) return;
@@ -24,8 +25,7 @@ export function actualizarBotonCuenta() {
   const texto = document.getElementById("acceso-cuenta-texto");
   if (!boton) return;
   const sesion = leerSesion();
-  const campana = document.getElementById("campana-avisos");
-  if (campana) campana.hidden = !sesion || esAdmin(sesion);
+  document.dispatchEvent(new Event("valora:sesion-actualizada"));
   if (esAdmin(sesion)) {
     if (texto) texto.textContent = esEquipo(sesion) ? "Mi jornada" : "Mi panel";
     boton.setAttribute("aria-label", esEquipo(sesion) ? "Abrir mi jornada" : "Abrir mi panel de gestión");
@@ -42,7 +42,13 @@ export async function inicializarAcceso() {
 
   const dialogo = document.getElementById("dialogo-acceso");
   const boton = document.getElementById("abrir-acceso");
-  if (!dialogo || !boton) return;
+  const campana = inicializarCampana();
+  if (!dialogo || !boton) {
+    if (campana) {
+      try { await restaurarSesion(); await campana.cargar(); } catch { /* La campana mantiene el acceso de visitante. */ }
+    }
+    return;
+  }
 
   const vistas = {
     login: document.getElementById("vista-login"),

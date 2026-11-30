@@ -12,6 +12,7 @@ function filaPaquete(productos, inicial, quitar, actualizar) {
   const caja = nodo("fieldset", "edicion-paquete");
   caja.append(nodo("legend", "", "Paquete del pedido"));
   const grid = nodo("div", "pedido-campos");
+  valores.motivo = pedido.motivo || "";
   const producto = campo("Paquete", "text", inicial.productoId, productos);
   producto.input.required = true;
   const comida = campo("Comida", "text", "", []);
@@ -83,6 +84,7 @@ export function abrirEditorPedido(pedido, productos, admin, guardar) {
   const grid = nodo("div", "pedido-campos");
   const inputs = {};
   const campos = [
+    ["motivo", "Nombre de la orden", "text", 120],
     ["nombre", "Nombre y apellido", "text", 80], ["correo", "Correo electrónico", "email", 120], ["telefono", "Teléfono", "tel", 30],
     ["fecha", "Fecha del servicio", "date"], ["hora", "Hora del servicio", "time"], ["entrega", "Forma de entrega", "text"],
     ["direccion", "Dirección de entrega", "text", 180], ["notas", "Indicaciones generales", "text", 300],

@@ -2,6 +2,7 @@ import { avisoPlazo } from "../modelos/pedidos.js";
 import { nodo, boton, campo } from "./formularios.js";
 import { admiteSimulacion, descripcionPago, METODOS_PAGO } from "../modelos/pagos.js";
 import { formatoMoneda } from "../modelos/carrito.js";
+import { abrirFacturasPedido } from "./factura-pedido.js";
 
 const etiquetas = {
   NUEVA: "Recibida", EN_REVISION: "En revisión", COTIZADA: "Cotizada", CONFIRMADA: "Confirmada",
@@ -17,74 +18,111 @@ export function fechaPedido(valor) {
   return new Intl.DateTimeFormat("es-EC", { day: "numeric", month: "short", year: "numeric" }).format(fecha);
 }
 
+function sumarDato(lista, nombre, valor) {
+  const par = nodo("div");
+  par.append(nodo("dt", "", nombre), nodo("dd", "", valor));
+  lista.append(par);
+}
+
 function detallePedido(pedido) {
-  const detalle = nodo("details");
-  detalle.append(nodo("summary", "", "Ver platos y detalles"));
+  const detalle = nodo("details", "orden-detalle");
+  detalle.append(nodo("summary", "", "Menú y datos del servicio"));
   for (const plato of pedido.lineas ?? []) {
     const linea = nodo("div", "pedido-linea");
-    linea.append(nodo("strong", "", plato.paquete || plato.nombre || "Menú contratado"), nodo("p", "", plato.menu || ""));
-    if (plato.personas) linea.append(nodo("small", "", plato.personas + " personas"));
-    if (plato.extras?.length) linea.append(nodo("p", "", plato.extras.map(e => e.nombre).join(", ")));
-    if (plato.notas) linea.append(nodo("p", "", plato.notas));
+    const texto = nodo("div");
+    texto.append(nodo("strong", "", plato.paquete || plato.nombre || "Menú contratado"));
+    if (plato.menu) texto.append(nodo("p", "", plato.menu));
+    if (plato.extras?.length) texto.append(nodo("p", "", "Extras: " + plato.extras.map(e => e.nombre).join(", ")));
+    if (plato.notas) texto.append(nodo("p", "", plato.notas));
+    linea.append(texto);
+    if (plato.personas) linea.append(nodo("small", "", plato.personas + " pers."));
     detalle.append(linea);
   }
   if (!pedido.lineas?.length) detalle.append(nodo("p", "", "El equipo confirmará el menú durante la revisión."));
-  if (pedido.cliente) detalle.append(nodo("p", "", [pedido.cliente, pedido.correo, pedido.telefono].filter(Boolean).join(" · ")));
-  if (pedido.entrega) detalle.append(nodo("p", "", pedido.entrega === "DOMICILIO" ? "Entrega a domicilio · " + (pedido.direccion || "Por confirmar") : "Retiro coordinado"));
-  if (pedido.mensaje) detalle.append(nodo("p", "", pedido.mensaje));
+  const contacto = [pedido.cliente, pedido.empresa, pedido.correo, pedido.telefono].filter(Boolean);
+  if (contacto.length || pedido.direccion || pedido.mensaje) {
+    const datos = nodo("dl", "orden-contacto");
+    if (contacto.length) sumarDato(datos, "Contacto", contacto.join(" · "));
+    if (pedido.direccion) sumarDato(datos, "Dirección", pedido.direccion);
+    if (pedido.mensaje) sumarDato(datos, "Indicaciones", pedido.mensaje);
+    detalle.append(datos);
+  }
   return detalle;
 }
 
 function controlesPago(pedido, alPagar) {
+  const controles = nodo("details", "orden-detalle orden-cobro");
+  controles.append(nodo("summary", "", "Opciones de pago"));
+  if (pedido.limitePago && pedido.fechaEvento) controles.append(nodo("p", "pedido-plazo", avisoPlazo(pedido.fechaEvento) + " Si vence el plazo sin pago, se cancela el pedido."));
   const acciones = nodo("div", "orden-pago-acciones");
-  const metodo = campo("Método de prueba", "text", "TRANSFERENCIA", METODOS_PAGO);
+  const metodo = campo("Método de prueba", "text", pedido.metodoPago || "TRANSFERENCIA", METODOS_PAGO);
+  metodo.input.required = true;
   const pagar = boton("Simular pago", async () => {
+    if (!metodo.input.reportValidity()) return;
     pagar.disabled = true;
     try { await alPagar(pedido.id, metodo.input.value); }
     finally { pagar.disabled = false; }
-  }, "boton boton-borde");
+  }, "boton boton-morado");
   acciones.append(metodo.label, pagar);
-  return acciones;
+  controles.append(acciones, nodo("small", "pedido-nota", "Este pago de prueba no mueve dinero."));
+  return controles;
 }
 
 function tarjetaPedido(pedido, alPagar, alEditar) {
-  const card = nodo("article", "pedido-tarjeta");
-  const cabecera = nodo("div", "pedido-cabecera"), titulo = nodo("div");
-  titulo.append(nodo("small", "", pedido.tipo === "PEDIDO" ? "Pedido" : "Cotización"), nodo("h4", "", "#" + pedido.id));
-  cabecera.append(titulo, nodo("span", "pastilla-estado estado-" + String(pedido.estado).toLowerCase(), etiquetas[pedido.estado] || pedido.estado));
-  const datos = nodo("div", "pedido-datos");
-  datos.append(nodo("p", "", fechaPedido(pedido.fechaEvento) + (pedido.horaEvento ? " · " + pedido.horaEvento : "")), nodo("strong", "", formatoMoneda(Number(pedido.totalCentavos || 0))));
-  if (pedido.personas) datos.append(nodo("small", "", pedido.personas + " personas"));
+  const card = nodo("article", "orden-ficha");
+  card.id = "pedido-" + pedido.id;
+  card.tabIndex = -1;
+  const esPedido = pedido.tipo === "PEDIDO";
+  const cabecera = nodo("header", "orden-cabeza");
+  const nombre = nodo("div");
+  nombre.append(nodo("small", "orden-folio", (esPedido ? "Pedido #" : "Cotización #") + pedido.id),
+    nodo("h3", "", pedido.motivo || pedido.lineas?.[0]?.paquete || (esPedido ? "Servicio de catering" : "Cotización de catering")));
+  const importe = nodo("div", "orden-importe");
+  importe.append(nodo("small", "", esPedido ? "Total del pedido" : "Total de referencia"),
+    nodo("strong", "", esPedido || pedido.totalCentavos ? formatoMoneda(Number(pedido.totalCentavos || 0)) : "Por cotizar"));
+  cabecera.append(nombre, importe);
+  const datos = nodo("dl", "orden-datos");
+  sumarDato(datos, "Fecha del servicio", fechaPedido(pedido.fechaEvento) + (pedido.horaEvento ? " · " + pedido.horaEvento.slice(0, 5) : ""));
+  const personas = pedido.personas || pedido.lineas?.reduce((s, l) => s + Number(l.personas || 0), 0);
+  if (personas) sumarDato(datos, "Personas", String(personas));
+  if (pedido.entrega) sumarDato(datos, "Entrega", pedido.entrega === "DOMICILIO" ? "A domicilio" : "Retiro coordinado");
+  if (esPedido) sumarDato(datos, "Pago", descripcionPago(pedido));
   card.append(cabecera, datos);
+  const tracking = nodo("section", "orden-tracking");
+  const encabezado = nodo("div", "orden-tracking-cabecera");
+  encabezado.append(nodo("h4", "", "Seguimiento"), nodo("span", "pastilla-estado estado-" + String(pedido.estado).toLowerCase(), etiquetas[pedido.estado] || pedido.estado));
+  tracking.append(encabezado);
   if (pasos.includes(pedido.estado)) {
-    const progreso = nodo("ol", "pedido-progreso");
-    progreso.setAttribute("aria-label", "Progreso de la solicitud");
+    const progreso = nodo("ol", "orden-pasos");
+    progreso.setAttribute("aria-label", "Etapas del servicio");
     for (const [orden, paso] of pasos.entries()) {
-      const item = nodo("li", orden <= pasos.indexOf(pedido.estado) ? "completo" : "", etiquetas[paso]);
+      const item = nodo("li", orden <= pasos.indexOf(pedido.estado) ? "alcanzado" : "", etiquetas[paso]);
       if (paso === pedido.estado) item.setAttribute("aria-current", "step");
       progreso.append(item);
     }
-    card.append(progreso);
+    tracking.append(progreso);
   }
-  card.append(detallePedido(pedido));
-  if (pedido.tipo === "PEDIDO") card.append(nodo("p", "pedido-pago", descripcionPago(pedido)));
+  card.append(tracking, detallePedido(pedido));
   if (pedido.cambioPendiente) {
-    card.append(nodo("p", "pedido-plazo", "Cambios pendientes de aprobación. Aquí se muestran los datos vigentes."));
-    if (pedido.cambioPendiente.resumen) {
-      const propuesta = nodo("details");
-      propuesta.append(nodo("summary", "", "Ver cambios solicitados"), nodo("pre", "pedido-resumen-cambio", pedido.cambioPendiente.resumen));
-      card.append(propuesta);
-    }
+    const propuesta = nodo("details", "orden-detalle orden-propuesta");
+    propuesta.append(nodo("summary", "", "Cambio pendiente de aprobación"),
+      nodo("p", "", "Tu pedido conserva los datos actuales hasta que el equipo apruebe el cambio."));
+    if (pedido.cambioPendiente.resumen) propuesta.append(nodo("pre", "pedido-resumen-cambio", pedido.cambioPendiente.resumen));
+    card.append(propuesta);
   }
-  if (pedido.tipo === "PEDIDO" && pedido.editable && !pedido.cambioPendiente && alEditar) card.append(boton("Solicitar cambios", () => alEditar(pedido), "boton boton-borde"));
-  if (admiteSimulacion(pedido) && pedido.limitePago) card.append(nodo("p", "pedido-plazo", avisoPlazo(pedido.fechaEvento) + " Si el pago sigue pendiente al vencer el plazo, el pedido se cancela."));
-  if (admiteSimulacion(pedido)) card.append(controlesPago(pedido, alPagar), nodo("small", "pedido-nota", "Demostración sin movimiento de dinero."));
+  if (admiteSimulacion(pedido) && !pedido.cambioPendiente && alPagar) card.append(controlesPago(pedido, alPagar));
+  if (esPedido) {
+    const acciones = nodo("div", "orden-acciones");
+    acciones.append(boton("Ver facturas", () => abrirFacturasPedido(pedido.id), "cuenta-control"));
+    if (pedido.editable && !pedido.cambioPendiente && alEditar) acciones.append(boton("Solicitar cambios", () => alEditar(pedido), "cuenta-control"));
+    card.append(acciones);
+  }
   return card;
 }
 
 export function pintarPedidos(lista, solicitudes, { alPagar, alEditar }) {
   const herramientas = nodo("li", "pedidos-herramientas");
-  const resumen = nodo("div", "pedidos-resumen");
+  const resumen = nodo("div", "cuenta-cifras");
   const enCurso = solicitudes.filter(s => !terminales.includes(s.estado)).length;
   const total = solicitudes.reduce((suma, s) => suma + Number(s.totalCentavos || 0), 0);
   for (const [titulo, valor] of [["Solicitudes", solicitudes.length], ["En curso", enCurso], ["Total de referencia", formatoMoneda(total)]]) {
@@ -92,21 +130,39 @@ export function pintarPedidos(lista, solicitudes, { alPagar, alEditar }) {
     dato.append(nodo("small", "", titulo), nodo("strong", "", valor));
     resumen.append(dato);
   }
-  const filtros = nodo("div", "pedidos-filtros");
-  const tipo = campo("Tipo de solicitud", "text", "", [{ id: "PEDIDO", nombre: "Pedidos" }, { id: "COTIZACION", nombre: "Cotizaciones" }]);
+  const barra = nodo("div", "orden-barra");
+  const filtros = nodo("div", "orden-filtros");
+  const tipo = campo("Tipo", "text", "", [{ id: "PEDIDO", nombre: "Pedidos" }, { id: "COTIZACION", nombre: "Cotizaciones" }]);
   const filtro = campo("Estado", "text", "", Object.entries(etiquetas).map(([id, nombre]) => ({ id, nombre })));
-  tipo.input.options[0].textContent = "Todos los tipos";
-  filtro.input.options[0].textContent = "Todos los estados";
+  tipo.input.options[0].textContent = "Todos";
+  filtro.input.options[0].textContent = "Todos";
   filtros.append(tipo.label, filtro.label);
-  herramientas.append(resumen, filtros);
+  barra.append(nodo("h2", "", "Historial"), filtros);
+  herramientas.append(resumen, barra);
   const tarjetas = nodo("li", "pedidos-tarjetas");
   lista.replaceChildren(herramientas, tarjetas);
   function render() {
     const filas = solicitudes.filter(s => (!tipo.input.value || s.tipo === tipo.input.value) && (!filtro.input.value || s.estado === filtro.input.value));
     tarjetas.replaceChildren(...filas.map(s => tarjetaPedido(s, alPagar, alEditar)));
-    if (!filas.length) tarjetas.append(nodo("p", "cuenta-vacia", solicitudes.length ? "No hay solicitudes con estos filtros." : "Aquí aparecerán tus pedidos y cotizaciones."));
+    if (!filas.length) {
+      const vacio = nodo("div", "cuenta-bienvenida");
+      vacio.append(nodo("h3", "", solicitudes.length ? "Ninguna solicitud coincide" : "Aún no tienes pedidos"));
+      if (solicitudes.length) vacio.append(boton("Quitar filtros", () => { tipo.input.value = ""; filtro.input.value = ""; render(); }, "cuenta-control"));
+      else {
+        const catalogo = nodo("a", "boton boton-morado", "Explorar el catálogo");
+        catalogo.href = "index.html#paquetes";
+        vacio.append(catalogo);
+      }
+      tarjetas.append(vacio);
+    }
   }
   tipo.input.addEventListener("change", render);
   filtro.input.addEventListener("change", render);
   render();
+  return id => {
+    tipo.input.value = ""; filtro.input.value = ""; render();
+    const objetivo = document.getElementById("pedido-" + id);
+    objetivo?.focus({ preventScroll: true });
+    objetivo?.scrollIntoView({ block: "start" });
+  };
 }

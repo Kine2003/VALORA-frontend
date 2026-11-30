@@ -20,6 +20,9 @@ export async function solicitarApi(recurso, { metodo = "GET", cuerpo, reintentar
   let resultado = {};
   try { resultado = await respuesta.json(); } catch { /* respuesta sin cuerpo */ }
   if (!respuesta.ok) { const error = new Error(resultado?.error || "No se pudo completar la operación."); error.estado = respuesta.status; throw error; }
+  if (metodo === "POST" && /^(?:pedidos|cotizaciones|cuenta\/ordenes\/\d+\/(?:cambios|pago))$/.test(recurso)) {
+    globalThis.document?.dispatchEvent?.(new Event("valora:avisos-actualizados"));
+  }
   return resultado;
 }
 export async function registrarSolicitud(tipo, datos) { return solicitarApi(tipo, { metodo: "POST", cuerpo: datos }); }

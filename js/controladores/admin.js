@@ -440,8 +440,13 @@ async function iniciar() {
       panel.append(crear("h2", "", "Notificaciones"));
       registrar("notificaciones", "Notificaciones", panel);
       const recargar = prepararAvisos(panel, true, async id => {
-        await cargarTodo();
-        abrirDetalle(id);
+        try {
+          const {solicitud} = await solicitarApi("admin/solicitudes/" + encodeURIComponent(id));
+          const indice = estadoApp.solicitudes.findIndex(s=>String(s.id)===String(id));
+          if(indice < 0) estadoApp.solicitudes.push(solicitud);
+          else estadoApp.solicitudes[indice] = solicitud;
+          abrirDetalle(id);
+        } catch(error) { aviso(error.message, "error"); }
       });
       document.querySelector('[data-vista="notificaciones"]').addEventListener("click", recargar);
       panel.addEventListener("valora:actualizar", recargar);
