@@ -12,11 +12,6 @@ const estado = document.getElementById("estado-pedidos");
 const campana = inicializarCampana();
 let mostrarPedido;
 
-try {
-  const tema = localStorage.getItem("valora-theme");
-  if (["light", "dark"].includes(tema)) document.documentElement.dataset.theme = tema;
-} catch { /* Se usa el tema del sistema. */ }
-
 function navegar() {
   if (location.hash === "#avisos") campana.abrir();
   const destino = /^#pedido-(\d+)$/.exec(location.hash);

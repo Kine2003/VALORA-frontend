@@ -1,4 +1,4 @@
-import { nodo, boton, campo } from "./formularios.js";
+import { nodo, boton, campo, botonEliminar } from "./formularios.js";
 import { crearLinea, calcularTotales, formatoMoneda, nombreComida, validarCliente, MAX_LINEAS } from "../modelos/carrito.js";
 import { primeraFechaServicio, hoyEnQuito, avisoPlazo } from "../modelos/pedidos.js";
 
@@ -67,7 +67,7 @@ function filaPaquete(productos, inicial, quitar, actualizar) {
   return { caja, leer };
 }
 
-export function abrirEditorPedido(pedido, productos, admin, guardar) {
+export function abrirEditorPedido(pedido, productos, admin, guardar, retirar) {
   const dialogo = nodo("dialog", "editor-pedido");
   dialogo.setAttribute("aria-labelledby", "titulo-edicion");
   const form = nodo("form", "pedido-form");
@@ -134,6 +134,9 @@ export function abrirEditorPedido(pedido, productos, admin, guardar) {
   const enviar = nodo("button", "boton boton-morado", admin ? "Guardar pedido" : "Enviar para aprobación");
   enviar.type = "submit";
   form.append(grid, plazo, lineas, agregar, total, error, enviar);
+  if (retirar) form.append(botonEliminar('Eliminar pedido','¿Cancelar el pedido #'+pedido.id+'? El cliente verá el cambio en su historial.',async()=>{
+    await retirar(); dialogo.close();
+  }, mensaje=>{error.textContent=mensaje;}));
   dialogo.append(form);
   document.body.append(dialogo);
   dialogo.addEventListener("close", () => dialogo.remove(), { once: true });

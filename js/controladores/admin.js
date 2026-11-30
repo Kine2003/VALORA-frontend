@@ -62,20 +62,25 @@ async function refrescarSolicitud(id) {
 
 async function editarSolicitud(s) {
   try {
+    const retirar = ['ENTREGADA','RECHAZADA','CANCELADA'].includes(s.estado) ? null : async () => {
+      await solicitarApi('admin/solicitudes/'+encodeURIComponent(s.id),{metodo:'PATCH',cuerpo:{estado:'CANCELADA'}});
+      await refrescarSolicitud(s.id);
+      aviso('Solicitud #'+s.id+' cancelada.');
+    };
     if (s.tipo === "PEDIDO") {
       const { productos } = await cargarProductos();
       abrirEditorPedido(s, productos, true, async datos => {
         await guardarEdicion(s.id, { ...datos, version: s.version }, true);
         await refrescarSolicitud(s.id);
         aviso("Pedido actualizado.");
-      });
+      }, retirar);
     } else {
       const { servicios } = await cargarServicios();
       editorCotizacion(s, servicios, async datos => {
         await solicitarApi("admin/cotizaciones/" + encodeURIComponent(s.id), { metodo: "PATCH", cuerpo: { ...datos, version: s.version } });
         await refrescarSolicitud(s.id);
         aviso("Cotización actualizada.");
-      });
+      }, retirar);
     }
   } catch (error) { manejarError(error); }
 }
@@ -122,6 +127,9 @@ function abrirProducto(producto = null) {
   formulario.reset();
   $("producto-modo").textContent = producto ? "Editar producto" : "Nuevo producto";
   $("titulo-producto").textContent = producto ? "Editar producto" : "Crear producto";
+  const eliminar = $("eliminar-producto");
+  eliminar.hidden = !producto;
+  eliminar.onclick = producto ? () => eliminarProducto(producto) : null;
   formulario.elements.idActual.value = producto?.id ?? "";
   formulario.elements.id.value = producto?.id ?? "";
   formulario.elements.id.disabled = Boolean(producto);
@@ -164,6 +172,7 @@ async function eliminarProducto(producto) {
   if (!window.confirm(`¿Eliminar “${producto.nombre}” del catálogo publicado?`)) return;
   try {
     await solicitarApi(`admin/catalogo/${encodeURIComponent(producto.id)}`, { metodo: "DELETE" });
+    cerrarProducto();
     aviso("Producto eliminado del catálogo publicado.");
     await cargarCatalogo();
   } catch (error) {
@@ -422,7 +431,7 @@ async function iniciar() {
       const panel = [...document.querySelectorAll("[data-panel]")].find(el => !el.hidden);
       const zona = panel?.querySelector(".admin-subvista:not([hidden])") || panel;
       const tablas = zona?.querySelector(".gestion-tabs [aria-pressed=true]");
-      if (panel?.dataset.panel === "notificaciones") panel.dispatchEvent(new Event("valora:actualizar"));
+      if (["notificaciones","finanzas"].includes(panel?.dataset.panel)) panel.dispatchEvent(new Event("valora:actualizar"));
       else if (zona?.querySelector(".gestion-contenido") && tablas) tablas.click();
       else if (zona?.querySelector(".cocina-contenido") || zona?.classList.contains("cocina-contenido")) zona.querySelector(".cocina-contenido")?.dispatchEvent(new Event("valora:actualizar"));
       else if (zona?.querySelector("#grid-catalogo")) await cargarCatalogo();
@@ -487,7 +496,9 @@ async function iniciar() {
     ]);
     const predeterminada = verPedidos ? "resumen" : "cocina";
     const aliases = { solicitudes: "pedidos", clientes: "personas", catalogo: "cocina" };
-    const destino = aliases[solicitada] || solicitada;
+    // El administrador puede cambiar de sección mientras se carga la cocina.
+    const seccionActual = location.hash.slice(1);
+    const destino = aliases[seccionActual] || seccionActual;
     const destinos = [...document.querySelectorAll("[data-vista]")].filter(b => !b.hidden);
     cambiarVista(destinos.some(b => b.dataset.vista === destino) ? destino : predeterminada, false);
   } catch (error) { manejarError(error); }

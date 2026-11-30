@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es" data-type="service">
+<html lang="es" data-type="service" data-theme="light">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -17,12 +17,13 @@
   <a class="skip-link" href="#contenido">Saltar a mis pedidos</a>
   <header class="cabecera">
     <div class="contenedor pedidos-nav">
-      <a class="marca" href="index.html" aria-label="Válora, inicio"><img class="logo-simbolo" src="assets/logo-valora.svg" alt="" width="48" height="48"><span class="marca-wordmark">Válora<small>CATERING EMPRESARIAL</small></span></a>
+      <a id="campana-avisos" class="boton-icono" href="#avisos" aria-label="Ver notificaciones" title="Notificaciones"><svg class="icono" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 17h14l-2-3V9a5 5 0 0 0-10 0v5zM10 20a2 2 0 0 0 4 0"/></svg></a>
+        <a class="marca" href="index.html" aria-label="Válora, inicio"><img class="logo-simbolo" src="assets/logo-valora.svg" alt="" width="48" height="48"><span class="marca-wordmark">Válora<small>CATERING EMPRESARIAL</small></span></a>
       <nav class="cuenta-navegacion" aria-label="Navegación principal">
         <a href="index.html#paquetes">Catálogo</a>
-        <a href="pedidos.html" aria-current="page">Mis pedidos</a>
-        <a id="campana-avisos" class="boton-icono" href="#avisos" aria-label="Ver notificaciones" title="Notificaciones"><svg class="icono" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 17h14l-2-3V9a5 5 0 0 0-10 0v5zM10 20a2 2 0 0 0 4 0"/></svg></a>
+
       </nav>
+      <a class="acceso-pedidos" aria-current="page" href="pedidos.html">Mis pedidos <span aria-hidden="true">&nearr;</span></a>
     </div>
   </header>
   <main id="contenido" tabindex="-1">

@@ -57,7 +57,7 @@ export function mostrarCompras({ zona, datos, rutaBase, guardarEdicion, ingredie
     facturas.map(f => [boton(String(f.numero),() => mostrarFactura(f)),f.proveedor,f.fecha,f.total])));
 }
 
-export function mostrarProveedores({zona,datos,guardarEdicion,comprar}) {
+export function mostrarProveedores({zona,datos,guardarEdicion,retirar,comprar}) {
   const editor = nodo('div');
   function editar(p) {
     const form = nodo('form','gestion-form');
@@ -73,12 +73,13 @@ export function mostrarProveedores({zona,datos,guardarEdicion,comprar}) {
       const valores = Object.fromEntries(Object.entries(campos).map(([k,input]) => [k,input.value.trim() || null]));
       return solicitarApi('admin/tablas/proveedor' + (p ? '/' + encodeURIComponent(p.id) : ''),{metodo:p ? 'PATCH' : 'POST',cuerpo:{valores}});
     });
+    if (p) retirar(form,'Eliminar proveedor','¿Dar de baja a '+p.nombre+'? Sus compras seguirán en el historial.',()=>solicitarApi('admin/tablas/proveedor/'+encodeURIComponent(p.id),{metodo:'DELETE'}));
     editor.replaceChildren(nodo('h3','',p ? 'Editar ' + p.nombre : 'Nuevo proveedor'),form);
     form.querySelector('input').focus();
   }
   zona.replaceChildren(nodo('h3','','Proveedores'),boton('Nuevo proveedor',() => editar()),tabla(['Razón social','Identificación','Contacto','Acciones'],datos.proveedores.map(p => {
     const acciones = nodo('div','gestion-acciones');
-    acciones.append(boton('Registrar compra',() => comprar(p.id)),boton('Editar',() => editar(p)),boton('Dar de baja',() => {
+    acciones.append(boton('Registrar compra',() => comprar(p.id)),boton('Editar',() => editar(p)),boton('Eliminar',() => {
       const form = nodo('form','gestion-form');
       form.append(nodo('p','','¿Dar de baja a ' + p.nombre + '? Sus compras seguirán en el historial.'),boton('Cancelar',() => editor.replaceChildren()));
       guardarEdicion(form,'Confirmar baja',() => solicitarApi('admin/tablas/proveedor/' + encodeURIComponent(p.id),{metodo:'DELETE'}));

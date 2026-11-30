@@ -1,7 +1,7 @@
 import { mostrarCompras, mostrarProveedores } from './compras-cocina.js';
 import { paginacion } from '../vistas/paginacion.js';
 import { solicitarApi } from '../modelos/api.js';
-import { nodo, boton, campo } from '../vistas/formularios.js';
+import { nodo, boton, botonEliminar, campo } from '../vistas/formularios.js';
 import { tabla } from '../vistas/tabla.js';
 export function estadoReceta(r) { return r.capacidad === null ? 'Receta pendiente' : Number(r.capacidad) === 0 ? 'Sin existencias suficientes' : 'Receta completa'; }
 export async function inicializarCocina({registrar,aviso, ruta = 'admin/cocina', permisos = null, datosIniciales = null}) {
@@ -33,6 +33,16 @@ export async function inicializarCocina({registrar,aviso, ruta = 'admin/cocina',
       finally { guardar.disabled = false; }
     });
   }
+  function retirar(form, etiqueta, pregunta, operar) {
+    form.append(botonEliminar(etiqueta, pregunta, async () => {
+      await operar();
+      await cargar();
+      aviso('Cambio registrado.');
+    }, mensaje => { form.querySelector('[role="alert"]').textContent=mensaje; }));
+  }
+  function darDeBaja(tabla,id) {
+    return solicitarApi('admin/tablas/'+tabla+'/'+encodeURIComponent(id),{metodo:'DELETE'});
+  }
   function actualizarTabla(tabla, id, valores) {
     return solicitarApi('admin/tablas/' + tabla + '/' + encodeURIComponent(id), { metodo: 'PATCH', cuerpo: { valores } });
   }
@@ -50,6 +60,7 @@ export async function inicializarCocina({registrar,aviso, ruta = 'admin/cocina',
       guardarEdicion(form,'Guardar costo y estado',() => actualizarTabla('insumo',i.id,{
         activo:Number(estado.input.value), ...(costo.input.value !== '' ? {costo_unitario:costo.input.value} : {})
       }));
+      if (Number(i.activo)) retirar(form,'Eliminar ingrediente','¿Retirar '+i.nombre+' del inventario activo? Se conservarán las compras y los lotes.',()=>darDeBaja('insumo',i.id));
       editor.replaceChildren(nodo('h3','',i.nombre),form);
       if (Number(i.activo)) editor.append(boton('Registrar entrada por compra',() => irACompras(i.id)));
       const lotes = (datos.lotes || []).filter(l => String(l.idInsumo) === String(i.id));
@@ -118,6 +129,10 @@ export async function inicializarCocina({registrar,aviso, ruta = 'admin/cocina',
         guardarEdicion(tarifa,'Guardar plato y precio',() => actualizarTabla('opcion_paquete',receta.idOpcion,{
           nombre:nombre.input.value, modo_precio:modo.input.value, ...(modo.input.value === 'RECETA' ? {factor_venta:factor.input.value} : {precio_manual_centavos:Math.round(Number(manual.input.value)*100)})
         }));
+        retirar(tarifa,'Eliminar plato','¿Retirar '+receta.nombre+' del menú? Los pedidos existentes conservarán su detalle.',async()=>{
+          await darDeBaja('opcion_paquete',receta.idOpcion);
+          platoActivo=null;
+        });
         editor.append(tarifa);
       }
       if (!permite('recetas')) return;
@@ -136,6 +151,7 @@ export async function inicializarCocina({registrar,aviso, ruta = 'admin/cocina',
       guardarEdicion(form,'Guardar receta',() => solicitarApi(rutaBase+'/recetas',{metodo:'POST',cuerpo:{
         idOpcion:receta.idOpcion,ingredientes:entradas.map(i => ({idInsumo:i.insumo.value,cantidad:i.cantidad.value})),
       }}));
+      if (receta.ingredientes.length && rutaBase==='admin/cocina') retirar(form,'Eliminar receta','¿Quitar todos los ingredientes de la receta de '+receta.nombre+'? El plato quedará pendiente de receta.',()=>solicitarApi(rutaBase+'/recetas',{metodo:'POST',cuerpo:{idOpcion:receta.idOpcion,ingredientes:[]}}));
       editor.append(form);
     }
     selector.input.addEventListener('change',mostrar);
@@ -150,7 +166,7 @@ export async function inicializarCocina({registrar,aviso, ruta = 'admin/cocina',
     compras(ingrediente,proveedor);
   }
   function proveedores() {
-    mostrarProveedores({zona:zonaProveedores,datos,guardarEdicion,comprar:id => {
+    mostrarProveedores({zona:zonaProveedores,datos,guardarEdicion,retirar,comprar:id => {
       mostrarCompras({zona:zonaProveedores,datos,rutaBase,guardarEdicion,proveedor:id});
       zonaProveedores.prepend(boton('Volver a proveedores',proveedores));
     }});

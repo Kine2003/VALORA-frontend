@@ -74,53 +74,6 @@ function prepararRestauracionScroll() {
 
 const restaurarScrollTrasContenido = prepararRestauracionScroll();
 
-function inicializarTema() {
-  const root = document.documentElement;
-  const themeButton = document.getElementById("tema-toggle");
-  const systemTheme = window.matchMedia("(prefers-color-scheme: dark)");
-  let savedTheme = null;
-  try {
-    savedTheme = localStorage.getItem("valora-theme");
-  } catch {
-    /* Almacenamiento opcional. */
-  }
-  if (!["light", "dark"].includes(savedTheme)) savedTheme = null;
-
-  let themeTransitionTimer;
-  function applyTheme(theme, animate = false) {
-    if (animate) {
-      root.classList.add("cambio-tema");
-      window.clearTimeout(themeTransitionTimer);
-      themeTransitionTimer = window.setTimeout(() => {
-        root.classList.remove("cambio-tema");
-      }, 980);
-    }
-    root.dataset.theme = theme;
-    if (!themeButton) return;
-    const isDark = theme === "dark";
-    themeButton.setAttribute("aria-pressed", String(isDark));
-    // El nombre permanece estable: aria-pressed comunica si el tema oscuro está activo.
-    themeButton.setAttribute("aria-label", "Tema oscuro");
-    themeButton
-      .querySelector("use")
-      .setAttribute("href", isDark ? "#i-sun" : "#i-moon");
-  }
-  applyTheme(savedTheme || (systemTheme.matches ? "dark" : "light"));
-  themeButton?.addEventListener("click", () => {
-    savedTheme = root.dataset.theme === "dark" ? "light" : "dark";
-    applyTheme(savedTheme, true);
-    try {
-      localStorage.setItem("valora-theme", savedTheme);
-    } catch {
-      /* Mantener tema en memoria. */
-    }
-  });
-  systemTheme.addEventListener("change", (event) => {
-    if (!savedTheme) applyTheme(event.matches ? "dark" : "light", true);
-  });
-
-}
-
 function actualizarAnio() {
   const year = document.getElementById("copyright-year");
   if (year) {
@@ -617,7 +570,6 @@ function inicializarFormulario() {
   form.noValidate = true;
 }
 
-inicializarTema();
 actualizarAnio();
 inicializarCabecera();
 inicializarNavegacion();

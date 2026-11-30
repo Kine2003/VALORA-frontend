@@ -129,6 +129,12 @@
 .factura-total { display:flex; justify-content:flex-end; align-items:baseline; gap:1rem; margin:1rem 0; color:#30261d; }
 .factura-total strong { font-size:1.4rem; }
 .factura-dialogo > .boton { margin-top:1rem; }
+.factura-formatos { display:flex; flex-wrap:wrap; align-items:center; gap:.55rem; margin-block:.6rem; }
+.factura-formatos [aria-pressed=true] { outline:2px solid #ac894c; outline-offset:1px; }
+.factura-imagen { display:block; width:100%; height:auto; margin-bottom:1rem; }
+.facturacion-manual { margin-top:1.5rem; }
+.facturacion-manual > summary { cursor:pointer; padding:.85rem 0; }
+@media print { .factura-vista-imagen > a { display:none; } }
 @media(max-width:650px) {
   .barra-navegacion:has(#campana-avisos) > .marca { flex:1 1 0; }
   .cuenta-portada > img { width:77%; }
@@ -163,4 +169,58 @@
   .factura-hoja { padding:0; border:none; }
   .factura-lineas thead { display:table-header-group; }
   .factura-lineas tr,.factura-total { break-inside:avoid; }
+}
+
+/* Cabecera del cliente: avisos, marca y acceso directo al pedido. */
+.acceso-pedidos {
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:.65rem;
+  min-height:44px;
+  padding:.55rem 1rem;
+  border:1px solid #3c3021;
+  border-radius:.5rem;
+  background:#30271f;
+  color:#fff5df;
+  font-weight:750;
+  font-size:.9rem;
+  text-decoration:none;
+  white-space:nowrap;
+}
+.acceso-pedidos span { color:#f1cf85; font-size:1.1em; }
+.acceso-pedidos:hover,.acceso-pedidos:focus-visible { background:#51402b; color:#fff; }
+.pedidos-nav .cuenta-navegacion { margin-inline-start:auto; }
+.cabecera #campana-avisos { flex:none; border-radius:50%; }
+@media (min-width:992px) {
+  .barra-navegacion {
+    grid-template-columns:auto minmax(0,1fr) auto auto;
+    column-gap:1rem;
+  }
+  .barra-navegacion > .marca { grid-column:2; }
+  .barra-navegacion > .acceso-pedidos { grid-column:3; }
+  .barra-navegacion > .nav-acciones { grid-column:4; }
+  .barra-navegacion > #campana-avisos { grid-row:1; grid-column:1; }
+}
+@media (max-width:700px) {
+  .barra-navegacion {
+    display:grid;
+    grid-template-columns:auto minmax(0,1fr) auto;
+    gap:.25rem .65rem;
+    padding-block:.45rem;
+  }
+  .barra-navegacion:has(#campana-avisos:not([hidden])) .marca-wordmark { display:flex; }
+  .barra-navegacion > .nav-acciones {
+    grid-column:1 / -1;
+    justify-content:flex-end;
+    padding-top:.3rem;
+    border-top:1px solid var(--borde);
+  }
+  .barra-navegacion > .navegacion-principal { grid-column:1 / -1; }
+  .barra-navegacion .marca-wordmark small { display:none; }
+  .barra-navegacion .logo-simbolo { width:2rem; height:2rem; }
+}
+@media (max-width:420px) {
+  .pedidos-nav .marca-wordmark { display:none; }
+  .pedidos-nav .acceso-pedidos { padding-inline:.65rem; }
 }

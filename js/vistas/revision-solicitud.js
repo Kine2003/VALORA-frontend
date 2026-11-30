@@ -1,4 +1,4 @@
-import { campo, nodo, boton } from "./formularios.js";
+import { campo, nodo, boton, botonEliminar } from "./formularios.js";
 import { formatoMoneda, TIPOS_COMIDA } from "../modelos/carrito.js";
 import { presentarFecha } from "../modelos/pedidos.js";
 
@@ -25,7 +25,7 @@ export function mostrarPropuesta(cambio, productos = []) {
   return caja;
 }
 
-export function editorCotizacion(s, servicios, guardar) {
+export function editorCotizacion(s, servicios, guardar, retirar) {
   const dialogo = nodo("dialog", "editor-pedido"), form = nodo("form", "pedido-form");
   dialogo.setAttribute("aria-label", "Editar cotización");
   form.append(nodo("h2", "", "Editar cotización #" + s.id));
@@ -49,6 +49,9 @@ export function editorCotizacion(s, servicios, guardar) {
   const enviar = nodo("button", "boton boton-morado", "Guardar cotización");
   enviar.type = "submit";
   form.append(grid,error,enviar,boton("Cancelar",()=>dialogo.close(),"boton boton-borde"));
+  if (retirar) form.append(botonEliminar('Eliminar cotización','¿Cancelar la cotización #'+s.id+'? El cliente verá el cambio en su historial.',async()=>{
+    await retirar(); dialogo.close();
+  }, mensaje=>{error.textContent=mensaje;}));
   form.addEventListener("submit",async e=>{
     e.preventDefault();
     enviar.disabled=true;

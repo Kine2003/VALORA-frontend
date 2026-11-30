@@ -4,7 +4,7 @@ import { leerRegistros, guardarRegistro, eliminarRegistro, valoresFormulario } f
 import { solicitarApi } from '../modelos/api.js';
 import { abrirFacturasPedidos } from './facturas-pedidos.js';
 import { leerSesion } from '../modelos/sesion.js';
-import { nodo, boton, campo, campoTabla, camposRoles } from "../vistas/formularios.js";
+import { nodo, boton, botonEliminar, campo, campoTabla, camposRoles } from "../vistas/formularios.js";
 export async function inicializarGestion({ registrar, aviso }) {
  const { secciones, rolesDisponibles } = await solicitarApi('admin/gestion');
  for (const seccion of secciones) {
@@ -13,6 +13,27 @@ export async function inicializarGestion({ registrar, aviso }) {
   const tabs = nodo('div', 'gestion-tabs'); tabs.setAttribute('aria-label', 'Tablas de ' + seccion.nombre);
   const contenido = nodo('div', 'gestion-contenido'); panel.append(titulo, tabs, contenido); registrar(seccion.id, seccion.nombre, panel);
   let tablaActual, pagina = 1, buscar = '', turno = 0;
+  function accionEliminar(tabla, registro, cerrar, fallo) {
+    const esSolicitud = tabla.nombre === 'solicitud' && tabla.cambiarEstado && leerSesion()?.usuario?.roles.includes('ADMINISTRADOR');
+    if (esSolicitud && ['CANCELADA','ENTREGADA','RECHAZADA'].includes(registro.estado)) return null;
+    if (!esSolicitud && !tabla.eliminar) return null;
+    if (tabla.nombre === 'factura' && registro.estado !== 'BORRADOR') return null;
+    const explicacion = {
+      solicitud:'El pedido o la cotización quedará cancelado y seguirá en el historial.',
+      contrato:'El contrato quedará cancelado.',
+      lote_insumo:'El lote quedará bloqueado para cocina. Sus movimientos se conservarán.',
+      compra:'La compra pendiente quedará anulada.',
+      factura:'Se eliminará el borrador. Si contiene líneas, retíralas primero.'
+    }[tabla.nombre] || 'Confirma que quieres retirar el registro.';
+    const identidad=tabla.claves.map(k=>registro[k]).join(' / ');
+    return botonEliminar('Eliminar', '¿Eliminar '+tabla.etiqueta+' '+identidad+'? '+explicacion, async () => {
+      if (esSolicitud) await solicitarApi('admin/solicitudes/'+encodeURIComponent(registro.id_solicitud),{metodo:'PATCH',cuerpo:{estado:'CANCELADA'}});
+      else await eliminarRegistro(tabla,registro);
+      cerrar?.();
+      await cargar();
+      aviso(esSolicitud ? 'Solicitud cancelada.' : 'Operación registrada.');
+    }, fallo || (mensaje => aviso(mensaje,'error')));
+  }
   async function cargar(tabla = tablaActual) {
    tablaActual = tabla; const actual = ++turno;
    for (const b of tabs.children) b.setAttribute('aria-pressed', String(b.dataset.tabla === tabla.nombre));
@@ -40,7 +61,7 @@ export async function inicializarGestion({ registrar, aviso }) {
       const operar = async (ruta, mensaje) => { if(!confirm(mensaje))return;try{await solicitarApi(ruta,{metodo:'POST',cuerpo:{}});await cargar();aviso('Operación guardada.');}catch(e){aviso(e.message,'error');} };
       if(tabla.nombre==='sesion_usuario' && !registro.revocada_en) acciones.append(boton('Revocar sesión',()=>operar('admin/sesiones/'+encodeURIComponent(registro[tabla.claves[0]])+'/revocar','¿Revocar esta sesión?')));
       if(tabla.nombre==='factura') for(const accion of (registro.estado==='BORRADOR'?['emitir']:registro.estado==='EMITIDA'?['anular']:[]))acciones.append(boton(accion==='emitir'?'Emitir factura':'Anular factura',()=>operar('admin/facturas/'+encodeURIComponent(registro[tabla.claves[0]])+'/'+accion,'¿'+(accion==='emitir'?'Emitir':'Anular')+' esta factura?')));
-      if(tabla.editar && (tabla.nombre !== 'factura' || registro.estado === 'BORRADOR'))acciones.append(boton('Editar',()=>editar(tabla,registro)));if(tabla.eliminar)acciones.append(boton('Eliminar',async()=>{if(!confirm('¿Eliminar este registro? Esta acción puede afectar relaciones.'))return;try{await eliminarRegistro(tabla,registro);await cargar();aviso('Registro eliminado.');}catch(e){aviso(e.message,'error');}}));return acciones;
+      if(tabla.editar && (tabla.nombre !== 'factura' || registro.estado === 'BORRADOR'))acciones.append(boton('Editar',()=>editar(tabla,registro)));const eliminar=accionEliminar(tabla,registro);if(eliminar)acciones.append(eliminar);return acciones;
     });
     contenido.append(registros);if(!datos.filas.length)contenido.append(nodo('p','admin-ayuda','No se encontraron registros.'));
     contenido.append(paginacion(pagina, datos.total, datos.tamano || 25, 'registros', nueva => {
@@ -55,18 +76,20 @@ export async function inicializarGestion({ registrar, aviso }) {
   function editar(tabla,registro){const dialogo=nodo('dialog','dialogo-gestion');const form=nodo('form','gestion-form');const titulo=`${registro?'Editar':'Crear'} ${tabla.etiqueta}`;dialogo.setAttribute('aria-label',titulo);form.append(nodo('h2','',titulo));const grid=nodo('div','gestion-grid'),entradas=[];
    for(const c of tabla.campos){if(c.editable===false || (registro && tabla.claves.includes(c.nombre)) || (!registro && c.identidad))continue;
     const f=campoTabla(c,registro?.[c.nombre]);grid.append(f.label);entradas.push({c,input:f.input});}
-   const error=nodo('p','gestion-error');error.setAttribute('role','alert');const enviar=nodo('button','boton','Guardar registro');enviar.type='submit';form.append(grid,error,enviar,boton('Cancelar',()=>dialogo.close()));dialogo.append(form);document.body.append(dialogo);dialogo.addEventListener('close',()=>dialogo.remove());form.addEventListener('submit',async e=>{e.preventDefault();enviar.disabled=true;try{const valores = valoresFormulario(entradas, !registro);await guardarRegistro(tabla, registro, valores);dialogo.close();await cargar();aviso('Registro guardado.');}catch(e){error.textContent=e.message;}finally{enviar.disabled=false;}});dialogo.showModal();form.querySelector('input,select')?.focus();
+   const error=nodo('p','gestion-error');error.setAttribute('role','alert');const enviar=nodo('button','boton','Guardar registro');enviar.type='submit';form.append(grid,error,enviar);const eliminar=registro && accionEliminar(tabla,registro,()=>dialogo.close(),mensaje=>{error.textContent=mensaje;});if(eliminar)form.append(eliminar);form.append(boton('Cancelar',()=>dialogo.close()));dialogo.append(form);document.body.append(dialogo);dialogo.addEventListener('close',()=>dialogo.remove());form.addEventListener('submit',async e=>{e.preventDefault();enviar.disabled=true;try{const valores = valoresFormulario(entradas, !registro);await guardarRegistro(tabla, registro, valores);dialogo.close();await cargar();aviso('Registro guardado.');}catch(e){error.textContent=e.message;}finally{enviar.disabled=false;}});dialogo.showModal();form.querySelector('input,select')?.focus();
   }
   for(const tabla of seccion.tablas){const b=boton(tabla.etiqueta,()=>{pagina=1;buscar='';void cargar(tabla);});b.dataset.tabla=tabla.nombre;tabs.append(b);}
-  if(seccion.tablas.some(t=>t.nombre==='factura') && leerSesion()?.usuario?.roles.includes('ADMINISTRADOR')) {
-    const facturas=boton('Facturas de pedidos',()=>{
-      turno++;
-      for(const tab of tabs.children)tab.setAttribute('aria-pressed',String(tab===facturas));
-      abrirFacturasPedidos(contenido);
+  if(seccion.id==='finanzas' && leerSesion()?.usuario?.roles.some(rol=>['ADMINISTRADOR','CONTADORA','FINANZAS'].includes(rol))) {
+    const pedidos=nodo('section','gestion-facturas-pedidos');
+    const manuales=nodo('details','facturacion-manual');
+    manuales.append(nodo('summary','','Facturación manual y registros contables'), tabs, contenido);
+    panel.append(pedidos, manuales);
+    const esAdmin=leerSesion().usuario.roles.includes('ADMINISTRADOR');
+    const recargar=abrirFacturasPedidos(pedidos,esAdmin);
+    panel.addEventListener('valora:actualizar',recargar);
+    manuales.addEventListener('toggle',()=>{
+      if(manuales.open && !tablaActual && seccion.tablas.length) void cargar(seccion.tablas[0]);
     });
-    facturas.setAttribute('aria-pressed','false');
-    tabs.prepend(facturas);
-    facturas.click();
   } else if(seccion.tablas.length)void cargar(seccion.tablas[0]);
  }
 }
