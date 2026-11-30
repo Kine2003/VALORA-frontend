@@ -1,6 +1,31 @@
 import { solicitarApi } from "../modelos/api.js";
 import { formatoMoneda } from "../modelos/carrito.js";
 import { nodo, boton, campo } from "../vistas/formularios.js";
+import { abrirComprobanteCompra } from "./compras-cocina.js";
+
+function presentarRegistro(datos) {
+  const lista = nodo("dl", "aviso-datos");
+  for (const [clave,valor] of Object.entries(datos)) {
+    if (valor == null) continue;
+    const termino = nodo("dt", "", clave.replaceAll("_"," ").replace(/([a-z])([A-Z])/g,"$1 $2"));
+    const detalle = nodo("dd");
+    if (typeof valor === "object") detalle.append(presentarRegistro(valor));
+    else detalle.textContent = String(valor);
+    lista.append(termino, detalle);
+  }
+  return lista;
+}
+
+async function irAInventario(id) {
+  const destino = await solicitarApi("admin/avisos/" + encodeURIComponent(id) + "/registro");
+  if (destino.compraId) return abrirComprobanteCompra(destino.compraId);
+  const dialogo = nodo("dialog","dialogo-gestion");
+  dialogo.setAttribute("aria-label", destino.titulo);
+  dialogo.append(nodo("h2","",destino.titulo), presentarRegistro(destino.registro), boton("Cerrar",()=>dialogo.close()));
+  dialogo.addEventListener("close",()=>dialogo.remove(),{once:true});
+  document.body.append(dialogo);
+  dialogo.showModal();
+}
 
 export function prepararAvisos(panel, admin = false, abrirPedido) {
   const lista = nodo("ul", "avisos-lista");
@@ -22,30 +47,42 @@ export function prepararAvisos(panel, admin = false, abrirPedido) {
     lista.replaceChildren();
     for (const aviso of filas) {
       const item = nodo("li", "aviso-fila");
+      const detalle = nodo("details");
+      const resumen = nodo("summary");
       item.classList.toggle("aviso-nuevo", !aviso.leido);
       const meta = nodo("small");
       const fecha = new Date(aviso.creadoEn);
       meta.textContent = [aviso.tipo === "INVENTARIO" ? "Inventario" : "Pedidos",
         Number.isNaN(fecha.getTime()) ? "" : new Intl.DateTimeFormat("es-EC", {dateStyle:"medium",timeStyle:"short",timeZone:"America/Guayaquil"}).format(fecha)].filter(Boolean).join(" · ");
-      item.append(meta);
-      if (aviso.pedidoId) item.append(nodo("strong", "", [aviso.motivo, "Solicitud #" + aviso.pedidoId].filter(Boolean).join(" · ")));
-      item.append(nodo("p", "", aviso.mensaje));
+      resumen.append(meta);
+      if (aviso.pedidoId) resumen.append(nodo("strong", "", [aviso.motivo, "Solicitud #" + aviso.pedidoId].filter(Boolean).join(" · ")));
+      resumen.append(nodo("p", "", aviso.mensaje));
+      detalle.append(resumen);
+      item.append(detalle);
       if (admin && aviso.resumen) {
         const r = aviso.resumen;
         const datos = [r.fecha?.slice(0,10), r.hora?.slice(0,5), r.personas && r.personas + " personas",
           r.entrega, r.estado, r.estadoPago, r.totalCentavos != null && formatoMoneda(Number(r.totalCentavos))];
-        item.append(nodo("p", "ayuda", datos.filter(Boolean).map(s=>String(s).replaceAll("_"," ")).join(" · ")));
+        detalle.append(nodo("p", "ayuda", datos.filter(Boolean).map(s=>String(s).replaceAll("_"," ")).join(" · ")));
       }
-      if (aviso.pedidoId && abrirPedido) item.append(boton("Ver solicitud #" + aviso.pedidoId, () => abrirPedido(aviso.pedidoId), "boton boton-borde"));
-      if (admin && !aviso.leido) {
-        const leido = boton("Marcar leído", async () => {
+      if (aviso.pedidoId && abrirPedido) detalle.append(boton("Ir a la solicitud #" + aviso.pedidoId, () => abrirPedido(aviso.pedidoId), "boton boton-borde"));
+      else if (admin) detalle.append(boton("Ir al registro",async()=>{try{await irAInventario(aviso.id);}catch(error){estado.textContent=error.message;}}));
+      if (admin) {
+        const leido = boton(aviso.leido ? "✓" : "×", async () => {
           leido.disabled = true;
           try {
             await solicitarApi("admin/avisos/leidos", {metodo:"POST", cuerpo:{ids:[aviso.id]}});
             aviso.leido = true;
-            pintar();
+            leido.textContent = "✓";
+            leido.title = "Visto";
+            leido.setAttribute("aria-label","Visto");
+            item.classList.remove("aviso-nuevo");
           } catch (error) { estado.textContent = error.message; leido.disabled = false; }
         });
+        leido.className = "aviso-visto";
+        leido.disabled = aviso.leido;
+        leido.title = aviso.leido ? "Visto" : "Marcar como visto";
+        leido.setAttribute("aria-label",leido.title);
         item.append(leido);
       }
       lista.append(item);

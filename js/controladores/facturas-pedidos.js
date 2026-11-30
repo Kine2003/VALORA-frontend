@@ -1,3 +1,4 @@
+import { paginacion } from '../vistas/paginacion.js';
 import { solicitarApi } from "../modelos/api.js";
 import { formatoMoneda } from "../modelos/carrito.js";
 import { nodo, campo, boton } from "../vistas/formularios.js";
@@ -37,19 +38,22 @@ function corregir(factura, actualizar) {
 }
 
 export function abrirFacturasPedidos(contenedor) {
-  const panel = nodo("div");
+  const panel = nodo("div", "facturas-pedidos");
   contenedor.replaceChildren(panel);
   let pagina = 1;
   async function cargar() {
     panel.replaceChildren(nodo("p","admin-ayuda","Cargando facturas…"));
     try {
-      const datos = await solicitarApi("admin/facturas-pedido?pagina=" + pagina);
+      const datos = await solicitarApi("admin/facturas-pedido?pagina=" + pagina, { signal: AbortSignal.timeout(20000) });
       panel.replaceChildren(nodo("h3", "", "Facturas de pedidos pagados"));
       if (!datos.filas.length) panel.append(nodo("p", "", "Todavía no hay facturas de pedidos en esta página."));
       for (const f of datos.filas) {
-        const fila = nodo("article", "gestion-barra");
-        fila.append(nodo("strong","", f.numero), nodo("span","",f.cliente + " · Pedido #" + f.pedidoId),
-          nodo("span","",formatoMoneda(Number(f.totalCentavos)) + " · " + f.estado));
+        const fila = nodo("article", "factura-admin");
+        const cabecera = nodo("header", "factura-admin-cabecera");
+        cabecera.append(nodo("h4", "", f.numero), nodo("span", "factura-admin-estado", f.estado));
+        const cliente = nodo("div");
+        cliente.append(nodo("strong", "", f.cliente), nodo("p", "", "Pedido #" + f.pedidoId));
+        fila.append(cabecera, cliente, nodo("strong", "factura-admin-total", formatoMoneda(Number(f.totalCentavos))));
         const detalle = nodo("details");
         detalle.append(nodo("summary", "", "Ver conceptos"));
         const conceptos = nodo("ul");
@@ -63,13 +67,10 @@ export function abrirFacturasPedidos(contenedor) {
         if (f.estado !== "ANULADA") fila.append(boton("Corregir datos",()=>corregir(f, cargar)));
         panel.append(fila);
       }
-      const nav = nodo("div","gestion-barra");
-      const anterior = boton("Anterior",()=>{pagina--;void cargar();});
-      const siguiente = boton("Siguiente",()=>{pagina++;void cargar();});
-      anterior.disabled = pagina <= 1;
-      siguiente.disabled = pagina * datos.tamano >= datos.total;
-      nav.append(anterior,nodo("span","","Página " + pagina + " · " + datos.total + " facturas"),siguiente);
-      panel.append(nav);
+      panel.append(paginacion(pagina, datos.total, datos.tamano, 'facturas', nueva => {
+        pagina = nueva;
+        void cargar();
+      }));
     } catch (error) { panel.replaceChildren(nodo("p","gestion-error",error.message), boton("Reintentar", cargar)); }
   }
   void cargar();

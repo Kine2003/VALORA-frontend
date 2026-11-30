@@ -1,3 +1,4 @@
+import { paginacion } from '../vistas/paginacion.js';
 import { tablaRegistros } from '../vistas/tabla.js';
 import { leerRegistros, guardarRegistro, eliminarRegistro, valoresFormulario } from '../modelos/registros.js';
 import { solicitarApi } from '../modelos/api.js';
@@ -42,7 +43,10 @@ export async function inicializarGestion({ registrar, aviso }) {
       if(tabla.editar && (tabla.nombre !== 'factura' || registro.estado === 'BORRADOR'))acciones.append(boton('Editar',()=>editar(tabla,registro)));if(tabla.eliminar)acciones.append(boton('Eliminar',async()=>{if(!confirm('¿Eliminar este registro? Esta acción puede afectar relaciones.'))return;try{await eliminarRegistro(tabla,registro);await cargar();aviso('Registro eliminado.');}catch(e){aviso(e.message,'error');}}));return acciones;
     });
     contenido.append(registros);if(!datos.filas.length)contenido.append(nodo('p','admin-ayuda','No se encontraron registros.'));
-    const pie=nodo('div','gestion-barra');const anterior=boton('Anterior',()=>{pagina--;void cargar();});anterior.disabled=pagina<=1;const siguiente=boton('Siguiente',()=>{pagina++;void cargar();});siguiente.disabled=pagina*(datos.tamano||25)>=datos.total;pie.append(anterior,nodo('span','',`${datos.total} registros · Página ${pagina}`),siguiente);contenido.append(pie);
+    contenido.append(paginacion(pagina, datos.total, datos.tamano || 25, 'registros', nueva => {
+      pagina = nueva;
+      void cargar();
+    }));
    }catch(e){if(actual!==turno)return;contenido.replaceChildren(nodo('p','admin-ayuda',e.message),boton('Reintentar',()=>void cargar()));}
   }
   function crearCuenta(){
@@ -62,7 +66,7 @@ export async function inicializarGestion({ registrar, aviso }) {
     });
     facturas.setAttribute('aria-pressed','false');
     tabs.prepend(facturas);
-  }
-  if(seccion.tablas.length)void cargar(seccion.tablas[0]);
+    facturas.click();
+  } else if(seccion.tablas.length)void cargar(seccion.tablas[0]);
  }
 }

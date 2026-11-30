@@ -1182,3 +1182,59 @@ body.panel-admin {
 @media (min-width: 900px) {
   .panel-admin .metricas { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
+
+.gestion-paginacion {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: .75rem;
+  margin-block: 1rem;
+}
+.gestion-paginacion .boton-tabla:disabled {
+  cursor: default;
+  opacity: .5;
+  border-color: var(--borde);
+  color: var(--titulo);
+}
+.facturas-pedidos { display: grid; gap: .85rem; }
+.factura-admin {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: .65rem 1rem;
+  padding: 1rem;
+  border: 1px solid var(--borde);
+  border-radius: .65rem;
+  background: var(--papel);
+  overflow-wrap: anywhere;
+}
+.factura-admin-cabecera {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: .5rem;
+  border-bottom: 1px solid var(--borde);
+  padding-bottom: .5rem;
+}
+.factura-admin h4, .factura-admin p { margin: 0; }
+.factura-admin-estado { font-size: .8rem; }
+.factura-admin-total { text-align: right; font-variant-numeric: tabular-nums; }
+.factura-admin summary { cursor: pointer; }
+.factura-admin ul { padding-inline-start: 1.2rem; }
+@media (max-width: 480px) {
+  .factura-admin { grid-template-columns: minmax(0, 1fr); }
+  .factura-admin-total { text-align: start; }
+  .factura-admin .boton-tabla { justify-self: start; }
+}
+
+[data-panel="notificaciones"] .aviso-fila { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:.75rem; align-items:start; }
+.aviso-fila summary { cursor:pointer; padding:.3rem; }
+.aviso-fila summary small,.aviso-fila summary strong { display:block; }
+.aviso-fila details[open] summary { margin-bottom:.75rem; }
+.aviso-visto { border:1px solid currentColor; background:transparent; color:inherit; width:2.75rem; height:2.75rem; border-radius:50%; font-size:1.45rem; cursor:pointer; }
+.aviso-visto:disabled { cursor:default; opacity:.7; }
+.aviso-datos { display:grid; grid-template-columns:max-content minmax(0,1fr); gap:.4rem 1rem; }
+.aviso-datos dd { margin:0; overflow-wrap:anywhere; }

@@ -473,6 +473,7 @@ async function iniciar() {
     }
     agruparSeccion(cocinaPanel, [
       { nombre: 'Recetas y existencias', nodos: [cocinaPanel?.querySelector(':scope > .cocina-contenido')] },
+      { nombre: 'Proveedores', nodos: [cocinaPanel?.querySelector(':scope > .cocina-proveedores')] },
       { nombre: 'Catálogo', nodos: verCatalogo ? [catalogoPanel] : [] },
       { nombre: 'Tablas avanzadas', nodos: [cocinaPanel?.querySelector(':scope > .gestion-tabs'), cocinaPanel?.querySelector(':scope > .gestion-contenido')] },
     ]);

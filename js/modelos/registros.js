@@ -9,7 +9,7 @@ export function rutaRegistro(tabla, fila) {
 
 export function leerRegistros(tabla, pagina, buscar) {
   const filtros = new URLSearchParams({ pagina: String(pagina), buscar });
-  return solicitarApi(rutaRegistro(tabla) + "?" + filtros);
+  return solicitarApi(rutaRegistro(tabla) + "?" + filtros, { signal: AbortSignal.timeout(20000) });
 }
 
 export function guardarRegistro(tabla, fila, valores) {
