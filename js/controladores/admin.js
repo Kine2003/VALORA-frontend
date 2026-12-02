@@ -255,6 +255,7 @@ function cambiarVista(vista, actualizarHash = true) {
   for (const panel of document.querySelectorAll("[data-panel]")) {
     panel.hidden = panel.dataset.panel !== vista;
   }
+  if (vista === "inventario") document.querySelector('.gestion-seccion[data-panel="inventario"]')?.dispatchEvent(new Event("valora:abrir-inventario"));
   $("titulo-vista").textContent = TITULOS[vista];
   if (actualizarHash) history.replaceState(null, "", "#" + vista);
   cerrarMenu();
@@ -481,14 +482,37 @@ async function iniciar() {
       await inicializarCocina({ registrar, aviso, permisos });
     }
     agruparSeccion(cocinaPanel, [
-      { nombre: 'Recetas y existencias', nodos: [cocinaPanel?.querySelector(':scope > .cocina-contenido')] },
-      { nombre: 'Proveedores', nodos: [cocinaPanel?.querySelector(':scope > .cocina-proveedores')] },
-      { nombre: 'Catálogo', nodos: verCatalogo ? [catalogoPanel] : [] },
-      { nombre: 'Tablas avanzadas', nodos: [cocinaPanel?.querySelector(':scope > .gestion-tabs'), cocinaPanel?.querySelector(':scope > .gestion-contenido')] },
+      { nombre: 'Recetas y existencias', alMostrar: () => cocinaPanel.querySelector('.cocina-contenido')?.dispatchEvent(new Event('valora:actualizar')), nodos: [cocinaPanel?.querySelector(':scope > .cocina-contenido')] },
+      { nombre: 'Proveedores', alMostrar: () => cocinaPanel.querySelector('.cocina-contenido')?.dispatchEvent(new Event('valora:actualizar')), nodos: [cocinaPanel?.querySelector(':scope > .cocina-proveedores')] },
+      { nombre: 'Catálogo', alMostrar: cargarCatalogo, nodos: verCatalogo ? [catalogoPanel] : [] },
+      { nombre: 'Tablas avanzadas', alMostrar: () => cocinaPanel.querySelector('.gestion-tabs [data-tabla][aria-pressed="true"]')?.click(), nodos: [cocinaPanel?.querySelector(':scope > .gestion-tabs'), cocinaPanel?.querySelector(':scope > .gestion-contenido')] },
     ]);
+    const inventario = document.querySelector('.gestion-seccion[data-panel="inventario"]');
+    if (completo && inventario) {
+      const existencias = crear("div");
+      let iniciado = false;
+      const actualizar = () => {
+        if (iniciado) existencias.querySelector(".cocina-contenido")?.dispatchEvent(new Event("valora:actualizar"));
+        else {
+          iniciado = true;
+          void inicializarCocina({soloInventario:true, aviso, registrar:(_id,_titulo,panel) => existencias.append(panel.querySelector(".cocina-contenido"))});
+        }
+      };
+      agruparSeccion(inventario, [
+        {nombre:"Existencias y compras", nodos:[existencias], alMostrar:actualizar},
+        {nombre:"Tablas avanzadas", nodos:[inventario.querySelector(":scope > .gestion-tabs"), inventario.querySelector(":scope > .gestion-contenido")]}
+      ]);
+      inventario.addEventListener("valora:abrir-inventario", actualizar);
+    }
     agruparSeccion(personasPanel, [
       { nombre: 'Cuentas y acceso', nodos: [personasPanel?.querySelector(':scope > .gestion-tabs'), personasPanel?.querySelector(':scope > .gestion-contenido')] },
-      { nombre: 'Clientes', nodos: completo ? [clientesPanel] : [] },
+      { nombre: 'Clientes', alMostrar: async () => {
+        try {
+          const { clientes } = await solicitarApi('admin/clientes');
+          estadoApp.clientes = clientes;
+          renderClientes(estadoApp);
+        } catch (error) { manejarError(error); }
+      }, nodos: completo ? [clientesPanel] : [] },
     ]);
     agruparSeccion(pedidosPanel, [
       { nombre: 'Solicitudes', nodos: verPedidos ? [solicitudesPanel] : [] },

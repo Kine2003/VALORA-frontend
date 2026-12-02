@@ -155,15 +155,17 @@ export function inicializarTienda() {
     if (productos.length) actualizarCatalogo();
   });
 
-  async function cargar() {
+  async function cargar(enSegundoPlano = false) {
     if (cargando) return;
     cargando = true;
     catalogo.setAttribute("aria-busy", "true");
     reintentar.setAttribute("aria-disabled", "true");
-    buscar("estado-catalogo").textContent = "Estamos preparando tus opciones de catering…";
+    if (!enSegundoPlano) buscar("estado-catalogo").textContent = "Estamos preparando tus opciones de catering…";
     if (!productos.length) vacio.querySelector("h3").textContent = "Tu carrito estará disponible al cargar los paquetes.";
     try {
       const resultado = await cargarProductos();
+      if (enSegundoPlano && (resultado.desdeCache || JSON.stringify(productos) === JSON.stringify(resultado.productos))) return;
+      if (enSegundoPlano && dialogo.open) dialogo.close();
       const habiaProductos = productos.length > 0;
       productos = resultado.productos;
       catalogoDesdeCache = resultado.desdeCache;
@@ -177,7 +179,7 @@ export function inicializarTienda() {
       carrito = recuperado.carrito;
       actualizarCatalogo();
       mostrarCarrito(carrito, productos, entrega.value);
-      invalidarComprobante();
+      if (!enSegundoPlano) invalidarComprobante();
       actualizarVisibilidad();
       vacio.querySelector("h3").textContent = "Todavía no hay paquetes en tu carrito.";
       avisarAlmacenamiento(recuperado.aviso);
@@ -454,8 +456,9 @@ export function inicializarTienda() {
       ordenActualTotal = totalesOrden.totalCentavos;
       const contacto = leerCliente();
       const registro = servidorLocal()
-        ? await registrarSolicitud("pedidos", { contacto, lineas: carrito.lineas })
+        ? await registrarSolicitud("pedidos", { contacto, lineas: carrito.lineas, totalEsperado: totalesOrden.totalCentavos })
         : null;
+      if (registro) ordenActualTotal = registro.totalCentavos;
       ordenActualId = registro?.id ? String(registro.id) : null;
       const resumen = registro
         ? "Pedido registrado #" + registro.id + "\n\n" + registro.resumen
@@ -483,6 +486,7 @@ export function inicializarTienda() {
       anunciar("");
       enfocar(buscar("titulo-comprobante"));
     } catch (error) {
+      if (error.estado === 409) await cargar();
       anunciar(servidorLocal() && error.message ? error.message : "No pudimos preparar tu pedido. Revisa tus paquetes y vuelve a intentar.");
       enfocar(buscar("titulo-carrito"));
     } finally {
@@ -561,6 +565,13 @@ export function inicializarTienda() {
     avisarAlmacenamiento(recuperado.aviso);
     anunciar("El carrito cambió en otra pestaña. Revisa el pedido actualizado.");
     if (moverFoco) enfocar(buscar("titulo-carrito"));
+  });
+  function refrescarCatalogo() {
+    if (document.visibilityState !== "hidden" && !finalizandoCompra) void cargar(true);
+  }
+  window.addEventListener("focus", refrescarCatalogo);
+  window.addEventListener("storage", evento => {
+    if (evento.key === "valora-catalogo-modificado") refrescarCatalogo();
   });
   return cargar();
 }

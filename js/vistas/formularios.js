@@ -21,7 +21,7 @@ export function campo(nombre, tipo = 'text', valor = '', opciones) {
 export function campoTabla(c, original = '') {
   const tipo = /date/.test(c.tipo) && !c.tipo.includes('timestamp') ? 'date' : /timestamp/.test(c.tipo) ? 'datetime-local' : /int|numeric|decimal|real|double/.test(c.tipo) ? 'number' : 'text';
   const valor = original && tipo === 'date' ? String(original).slice(0, 10) : original && tipo === 'datetime-local' ? String(original).slice(0, 16) : original;
-  const f = campo(c.nombre, tipo, valor, c.opciones?.length ? c.opciones : undefined);
+  const f = campo(c.nombre, tipo, valor, c.referencia || c.opciones?.length ? c.opciones : undefined);
   if (/int/.test(c.tipo) && f.input.type === 'number') f.input.step = '1';
   f.input.required = Boolean(c.requerido);
   if (c.longitud) f.input.maxLength = c.longitud;

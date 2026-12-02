@@ -242,3 +242,14 @@
 .cabecera .acceso-pedidos { background:#efcf91; color:#211b13; }
 .cabecera .acceso-pedidos span { color:inherit; }
 .cabecera .acceso-pedidos:hover { background:#ffe3ae; }
+
+@media screen and (max-width: 540px) {
+  .factura-dialogo { box-sizing:border-box; padding:.75rem; max-width:calc(100vw - 1rem); }
+  .factura-hoja { padding:.75rem; overflow-wrap:anywhere; }
+  .factura-hoja > header,.factura-dialogo .cuenta-dialogo-cabecera { flex-wrap:wrap; }
+  .factura-datos { grid-template-columns:repeat(auto-fit,minmax(min(100%,9rem),1fr)); }
+  .factura-lineas { table-layout:fixed; }
+  .factura-lineas th:first-child { width:40%; }
+  .factura-lineas th:nth-child(2) { width:13%; }
+  .factura-lineas td,.factura-lineas th { padding:.45rem .15rem; overflow-wrap:anywhere; }
+}

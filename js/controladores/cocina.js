@@ -1,16 +1,17 @@
+import { opcionesUnidad } from './compras-cocina.js';
 import { mostrarCompras, mostrarProveedores } from './compras-cocina.js';
 import { paginacion } from '../vistas/paginacion.js';
 import { solicitarApi } from '../modelos/api.js';
 import { nodo, boton, botonEliminar, campo } from '../vistas/formularios.js';
 import { tabla } from '../vistas/tabla.js';
 export function estadoReceta(r) { return r.capacidad === null ? 'Receta pendiente' : Number(r.capacidad) === 0 ? 'Sin existencias suficientes' : 'Receta completa'; }
-export async function inicializarCocina({registrar,aviso, ruta = 'admin/cocina', permisos = null, datosIniciales = null}) {
+export async function inicializarCocina({registrar,aviso, ruta = 'admin/cocina', permisos = null, datosIniciales = null, soloInventario = false}) {
  const rutaBase = ruta;
  const permite = capacidad => !permisos || permisos.includes(capacidad);
  let vistaActual = 'Ingredientes';
  let platoActivo = null;
  const panel=nodo('section','vista-admin');panel.dataset.panel='cocina-operacion';panel.hidden=true;panel.append(nodo('h2','','Cocina e inventario'),nodo('p','admin-descripcion',permisos ? 'Consulta las recetas y existencias para organizar tu trabajo.' : 'Recetas por porción, compras y capacidad según las existencias disponibles.'));const contenido=nodo('div','cocina-contenido');panel.append(contenido);
- const zonaProveedores = rutaBase === 'admin/cocina' && !permisos ? nodo('div','cocina-proveedores') : null;
+ const zonaProveedores = !soloInventario && rutaBase === 'admin/cocina' && !permisos ? nodo('div','cocina-proveedores') : null;
  if (zonaProveedores) panel.append(zonaProveedores);
  registrar('cocina-operacion','Cocina e inventario',panel);
  async function cargar(){contenido.replaceChildren(nodo('p','admin-ayuda','Cargando cocina…'));try{const datos=datosIniciales ?? await solicitarApi(ruta === 'equipo' ? 'equipo/panel' : ruta);datosIniciales=null;render(datos.cocina ?? datos);}catch(e){contenido.replaceChildren(nodo('p','admin-ayuda',e.message),boton('Reintentar',()=>void cargar()));}}
@@ -18,7 +19,7 @@ export async function inicializarCocina({registrar,aviso, ruta = 'admin/cocina',
  function nombrePlato(r) { return [r.nombre, r.paquete, r.tipoComida, r.tipo].filter(Boolean).join(' · '); }
  function render(datos){contenido.replaceChildren();const tabs=nodo('div','gestion-tabs'),zona=nodo('div','cocina-zona');contenido.append(tabs,zona);
   const ingredientes=datos.ingredientes.map(i=>({id:i.id,nombre:`${i.nombre} (${i.unidad})`})),platos=datos.recetas.map(r=>({id:r.idOpcion,nombre:nombrePlato(r)}));
-  function formulario(titulo,campos,ruta,extra={}){const form=nodo('form','gestion-form');form.append(nodo('h3','',titulo));const grid=nodo('div','gestion-grid'),inputs={};for(const [nombre,tipo,opciones,requerido=true]of campos){const f=campo(nombre,tipo,'',opciones);f.input.required=requerido;if(tipo==='number'){f.input.min=['precioUnitario','precioAdicionalCentavos'].includes(nombre)?'0':'0.000001';}grid.append(f.label);inputs[nombre]=f.input;}const error=nodo('p','gestion-error');error.setAttribute('role','alert');const guardar=nodo('button','boton','Guardar '+titulo.toLowerCase());guardar.type='submit';form.append(grid,error,guardar);let referencia=globalThis.crypto.randomUUID();form.addEventListener('submit',async e=>{e.preventDefault();guardar.disabled=true;try{const cuerpo={...extra};for(const [nombre,input]of Object.entries(inputs))if(input.value!=='')cuerpo[nombre]=['porciones','precioAdicionalCentavos'].includes(nombre)?Number(input.value):input.value;if(ruta==='compras'||ruta==='produccion')cuerpo.referencia=referencia;await solicitarApi(rutaBase+'/'+ruta,{metodo:'POST',cuerpo});referencia=globalThis.crypto.randomUUID();aviso('Operación guardada.');await cargar();}catch(e){error.textContent=e.message;}finally{guardar.disabled=false;}});return {form,inputs};}
+  function formulario(titulo,campos,ruta,extra={}){const form=nodo('form','gestion-form');form.append(nodo('h3','',titulo));const grid=nodo('div','gestion-grid'),inputs={};for(const [nombre,tipo,opciones,requerido=true]of campos){const f=campo(nombre,tipo,'',opciones);f.input.required=requerido;if(tipo==='number'){f.input.min=['precioUnitario','precioAdicionalCentavos'].includes(nombre)?'0':'0.000001';}grid.append(f.label);inputs[nombre]=f.input;}const error=nodo('p','gestion-error');error.setAttribute('role','alert');const guardar=nodo('button','boton','Guardar '+titulo.toLowerCase());guardar.type='submit';form.append(grid,error,guardar);let referencia=globalThis.crypto.randomUUID();form.addEventListener('submit',async e=>{e.preventDefault();guardar.disabled=true;try{const cuerpo={...extra};for(const [nombre,input]of Object.entries(inputs))if(input.value!=='')cuerpo[nombre]=['porciones','precioAdicionalCentavos'].includes(nombre)?Number(input.value):input.value;if(ruta==='platos')cuerpo.ingredientes=form.leerReceta();if(ruta==='compras'||ruta==='produccion')cuerpo.referencia=referencia;await solicitarApi(rutaBase+'/'+ruta,{metodo:'POST',cuerpo});referencia=globalThis.crypto.randomUUID();aviso('Operación guardada.');await cargar();}catch(e){error.textContent=e.message;}finally{guardar.disabled=false;}});return {form,inputs};}
   function guardarEdicion(form, etiqueta, operar) {
     const error = nodo('p', 'gestion-error');
     error.setAttribute('role', 'alert');
@@ -62,6 +63,16 @@ export async function inicializarCocina({registrar,aviso, ruta = 'admin/cocina',
       }));
       if (Number(i.activo)) retirar(form,'Eliminar ingrediente','¿Retirar '+i.nombre+' del inventario activo? Se conservarán las compras y los lotes.',()=>darDeBaja('insumo',i.id));
       editor.replaceChildren(nodo('h3','',i.nombre),form);
+      const asignar=nodo('form','gestion-form');
+      const proveedores=datos.proveedores.filter(p=>!p.insumos.includes(i.id));
+      const actual=datos.proveedores.filter(p=>p.insumos.includes(i.id)).map(p=>p.nombre).join(', ');
+      editor.append(nodo('p','',actual ? 'Proveedores: '+actual : 'Sin proveedor asignado'));
+      if (i.activo && proveedores.length){
+        const p=campo('Asignar proveedor','text','',proveedores);
+        p.input.required=true;asignar.append(p.label);
+        guardarEdicion(asignar,'Asignar proveedor',()=>solicitarApi('admin/cocina/asignar-proveedor',{metodo:'POST',cuerpo:{idInsumo:i.id,idProveedor:p.input.value}}));
+        editor.append(asignar);
+      }
       if (Number(i.activo)) editor.append(boton('Registrar entrada por compra',() => irACompras(i.id)));
       const lotes = (datos.lotes || []).filter(l => String(l.idInsumo) === String(i.id));
       if (!lotes.length) { editor.append(nodo('p','admin-ayuda','Registra una compra para crear el primer lote.')); return; }
@@ -81,6 +92,24 @@ export async function inicializarCocina({registrar,aviso, ruta = 'admin/cocina',
       datos.ingredientes.map(i => [editable ? boton(i.nombre,() => { abrir(i); editor.querySelector('input')?.focus(); }) : i.nombre,
         i.unidad,i.stock,i.costoUnitario ?? 'Pendiente',Number(i.activo)?'Activo':'Inactivo'])),editor);
   }
+  function camposReceta(form,componentes=[]) {
+      const filas = nodo('div','receta-filas'), entradas = [];
+      function agregar(valor={}) {
+        const fila = nodo('div','receta-fila'), insumo = campo('Ingrediente','text',valor.idInsumo,ingredientes);
+        const cantidad = campo('Cantidad por porción','text',valor.cantidad);
+        insumo.input.required = true; cantidad.input.required = true; cantidad.input.placeholder = 'Ej. 0.25 o 1/4';
+        const unidad=campo('Unidad de receta','text','',[]);
+        const actualizar=()=>unidad.input.replaceChildren(...opcionesUnidad(datos.ingredientes.find(i=>i.id===insumo.input.value)?.unidad).map(o=>new Option(o.nombre,o.id)));
+        actualizar();insumo.input.addEventListener('change',actualizar);
+        const entrada = { insumo: insumo.input, cantidad: cantidad.input, unidad:unidad.input };
+        entradas.push(entrada);
+        fila.append(insumo.label,cantidad.label,unidad.label,boton('Quitar',() => { entradas.splice(entradas.indexOf(entrada),1); fila.remove(); }));
+        filas.append(fila);
+      }
+      componentes.forEach(agregar);
+      form.append(nodo('h3','','Ingredientes por porción'),filas,boton('Añadir ingrediente',() => agregar()));
+    return ()=>entradas.map(i=>({idInsumo:i.insumo.value,cantidad:i.cantidad.value,unidad:i.unidad.value}));
+  }
   function platosNuevos() {
     const {form,inputs} = formulario('Plato', [
       ['nombre','text'],
@@ -90,6 +119,8 @@ export async function inicializarCocina({registrar,aviso, ruta = 'admin/cocina',
       ['precioAdicionalCentavos','number'],
       ['alergenos','text',null,false],
     ], 'platos');
+    form.leerReceta=camposReceta(form);
+    form.append(form.querySelector('[type=submit]'));
     inputs.tipo.value = 'MENU';
     inputs.precioAdicionalCentavos.value = '0';
     inputs.precioAdicionalCentavos.step = '1';
@@ -136,20 +167,9 @@ export async function inicializarCocina({registrar,aviso, ruta = 'admin/cocina',
         editor.append(tarifa);
       }
       if (!permite('recetas')) return;
-      const form = nodo('form','gestion-form'), filas = nodo('div','receta-filas'), entradas = [];
-      function agregar(valor={}) {
-        const fila = nodo('div','receta-fila'), insumo = campo('Ingrediente','text',valor.idInsumo,ingredientes);
-        const cantidad = campo('Cantidad por porción','number',valor.cantidad);
-        insumo.input.required = true; cantidad.input.required = true; cantidad.input.min = '0.000001'; cantidad.input.step = '0.000001';
-        const entrada = { insumo: insumo.input, cantidad: cantidad.input };
-        entradas.push(entrada);
-        fila.append(insumo.label,cantidad.label,boton('Quitar',() => { entradas.splice(entradas.indexOf(entrada),1); fila.remove(); }));
-        filas.append(fila);
-      }
-      receta.ingredientes.forEach(agregar);
-      form.append(nodo('h3','','Ingredientes por porción'),filas,boton('Añadir ingrediente',() => agregar()));
+      const form=nodo('form','gestion-form'), leer=camposReceta(form,receta.ingredientes);
       guardarEdicion(form,'Guardar receta',() => solicitarApi(rutaBase+'/recetas',{metodo:'POST',cuerpo:{
-        idOpcion:receta.idOpcion,ingredientes:entradas.map(i => ({idInsumo:i.insumo.value,cantidad:i.cantidad.value})),
+        idOpcion:receta.idOpcion,ingredientes:leer(),
       }}));
       if (receta.ingredientes.length && rutaBase==='admin/cocina') retirar(form,'Eliminar receta','¿Quitar todos los ingredientes de la receta de '+receta.nombre+'? El plato quedará pendiente de receta.',()=>solicitarApi(rutaBase+'/recetas',{metodo:'POST',cuerpo:{idOpcion:receta.idOpcion,ingredientes:[]}}));
       editor.append(form);
@@ -234,7 +254,7 @@ export async function inicializarCocina({registrar,aviso, ruta = 'admin/cocina',
     if (permite('produccion')) zona.append(produccion.form, nodo('p', 'admin-ayuda', 'Registrar producción descuenta los ingredientes de los lotes disponibles.'));
   }
   if (zonaProveedores) proveedores();
-  for(const[nombre,accion]of [['Ingredientes',existencias],['Platos',platosNuevos],['Recetas',recetas],['Compras',compras],['Estadísticas',estadisticas],['Capacidad y producción',capacidad]]){if (nombre === 'Estadísticas' && (rutaBase !== 'admin/cocina' || permisos)) continue;if (nombre !== 'Recetas' && !permite({'Ingredientes':'ingredientes','Platos':'platos','Recetas':'recetas','Compras':'compras','Capacidad y producción':permite('planificar')?'planificar':'produccion'}[nombre])) continue;const b=boton(nombre,()=>{vistaActual=nombre;for(const t of tabs.children)t.setAttribute('aria-pressed',String(t===b));accion();});tabs.append(b);if(nombre===vistaActual)b.dataset.activa='true';}const seleccionada=[...tabs.children].find(b=>b.dataset.activa==='true')||tabs.firstChild;seleccionada?.click();
+  for(const[nombre,accion]of [['Ingredientes',existencias],['Platos',platosNuevos],['Recetas',recetas],['Compras',compras],['Estadísticas',estadisticas],['Capacidad y producción',capacidad]]){if (soloInventario && !['Ingredientes','Compras'].includes(nombre)) continue;if (nombre === 'Estadísticas' && (rutaBase !== 'admin/cocina' || permisos)) continue;if (nombre !== 'Recetas' && !permite({'Ingredientes':'ingredientes','Platos':'platos','Recetas':'recetas','Compras':'compras','Capacidad y producción':permite('planificar')?'planificar':'produccion'}[nombre])) continue;const b=boton(nombre,()=>{vistaActual=nombre;for(const t of tabs.children)t.setAttribute('aria-pressed',String(t===b));accion();});tabs.append(b);if(nombre===vistaActual)b.dataset.activa='true';}const seleccionada=[...tabs.children].find(b=>b.dataset.activa==='true')||tabs.firstChild;seleccionada?.click();
  }
  contenido.addEventListener('valora:actualizar',()=>void cargar());
  await cargar();

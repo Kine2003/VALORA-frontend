@@ -31,6 +31,9 @@ export async function solicitarApi(recurso, { metodo = "GET", cuerpo, signal, re
   if (metodo === "POST" && /^(?:pedidos|cotizaciones|cuenta\/ordenes\/\d+\/(?:cambios|pago))$/.test(recurso)) {
     globalThis.document?.dispatchEvent?.(new Event("valora:avisos-actualizados"));
   }
+  if (metodo !== "GET" && /^(?:admin|equipo)\/(?:catalogo|cocina|tablas)(?:\/|$)/u.test(recurso)) {
+    try { globalThis.localStorage?.setItem("valora-catalogo-modificado", String(Date.now())); } catch { /* También se consulta al volver a la tienda. */ }
+  }
   return resultado;
 }
 export async function registrarSolicitud(tipo, datos) { return solicitarApi(tipo, { metodo: "POST", cuerpo: datos }); }

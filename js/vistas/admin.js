@@ -93,6 +93,7 @@ export function renderSolicitudes(estadoApp, acciones) {
     if (solicitud.tipo === "PEDIDO") celdaTotal.append(crear("small", "pago-tabla", descripcionPago(solicitud)));
     const celdaEstado = crear("td");
     celdaEstado.append(crearSelectorEstado(solicitud, acciones));
+    if (solicitud.tipo === "PEDIDO") celdaEstado.append(crear("small", "", ["SIMULADO","PAGADO"].includes(solicitud.estadoPago) ? "Pagado" : "Pendiente de pago"));
     const celdaAccion = crear("td");
     const ver = crear("button", "boton-tabla", "Ver detalle");
     ver.type = "button";
@@ -306,6 +307,7 @@ export function agruparSeccion(panel, grupos) {
         navegacion.children[i].setAttribute('aria-pressed', String(i === indice));
       }
     });
+    if (grupo.alMostrar) boton.addEventListener('click', grupo.alMostrar);
     navegacion.append(boton);
     return vista;
   });
