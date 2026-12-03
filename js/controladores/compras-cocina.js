@@ -1,4 +1,5 @@
 import { solicitarApi } from '../modelos/api.js';
+import { cantidadMedida, dineroUSD } from '../modelos/formato.js';
 import { nodo, boton, campo } from '../vistas/formularios.js';
 import { tabla } from '../vistas/tabla.js';
 
@@ -8,21 +9,15 @@ export function opcionesUnidad(base, compra=false) {
   return (compra && lista.length ? [...lista,['PACA','Paca / caja']] : lista).map(([id,nombre])=>({id,nombre}));
 }
 
-export function cantidadVisible(valor, unidad) {
-  const numero=Number(valor);
-  const cantidad=Number.isFinite(numero) ? numero.toFixed(2).replace(/\.?0+$/u,'') : String(valor);
-  const etiquetas={G:'g',ML:'ml',UNIDAD:'unid.'};
-  return cantidad+' '+(etiquetas[unidad]||unidad||'');
-}
-
 function mostrarFactura(factura) {
   const dialogo = nodo('dialog','dialogo-gestion');
   const titulo = 'Comprobante de compra ' + factura.numero;
   dialogo.setAttribute('aria-label', titulo);
   dialogo.append(nodo('h2','',titulo), nodo('p','',factura.proveedor + ' · ' + factura.fecha),
-    tabla(['Ingrediente','Unidad','Cantidad','Costo unitario (USD)','Subtotal (USD)'],
-      factura.lineas.map(l => [l.nombre,l.unidadCompra==='PACA' ? `Paca de ${l.contenido} ${l.unidad}` : l.unidadCompra||l.unidad,l.cantidadCompra||l.cantidad,l.precioCompra||l.precioUnitario,l.subtotal])),
-    nodo('p','','Total USD ' + factura.total), boton('Cerrar',() => dialogo.close()));
+    tabla(['Ingrediente','Presentación','Cantidad','Costo por presentación (USD)','Subtotal (USD)'],
+      factura.lineas.map(l => [l.nombre,l.unidadCompra==='PACA' ? `Paca de ${cantidadMedida(l.contenido,l.unidad)}` : l.unidadCompra||l.unidad,
+        cantidadMedida(l.cantidadCompra ?? l.cantidad,l.unidadCompra||l.unidad),dineroUSD(l.precioCompra ?? l.precioUnitario),dineroUSD(l.subtotal)])),
+    nodo('p','','Total ' + dineroUSD(factura.total)), boton('Cerrar',() => dialogo.close()));
   document.body.append(dialogo);
   dialogo.addEventListener('close',() => dialogo.remove(),{once:true});
   dialogo.showModal();
@@ -89,7 +84,7 @@ export function mostrarCompras({ zona, datos, rutaBase, guardarEdicion, ingredie
   zona.replaceChildren(form);
   const facturas = datos.facturasCompra || [];
   if (facturas.length) zona.append(nodo('h3','','Compras recientes'),tabla(['Comprobante','Proveedor','Fecha','Total (USD)'],
-    facturas.map(f => [boton(String(f.numero),() => mostrarFactura(f)),f.proveedor,f.fecha,f.total])));
+    facturas.map(f => [boton(String(f.numero),() => mostrarFactura(f)),f.proveedor,f.fecha,dineroUSD(f.total)])));
 }
 
 export function mostrarProveedores({zona,datos,guardarEdicion,retirar,comprar}) {

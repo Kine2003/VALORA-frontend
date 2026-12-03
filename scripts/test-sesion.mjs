@@ -1,5 +1,7 @@
 import { fechaPedido, pintarPedidos } from '../js/vistas/pedidos.js';
 import { campo, campoTabla, camposRoles } from '../js/vistas/formularios.js';
+import { cantidadMedida, centavosDesdeUSD, dineroUSD } from '../js/modelos/formato.js';
+import { valoresFormulario } from '../js/modelos/registros.js';
 import { estadoReceta } from '../js/controladores/cocina.js';
 import { inicializarCocina } from '../js/controladores/cocina.js';
 import { ROLES_EQUIPO, esAdmin, esEquipo } from '../js/modelos/sesion.js';
@@ -11,6 +13,35 @@ import { leerSesion, guardarSesion, borrarSesion, restaurarSesion } from '../js/
 globalThis.location = { origin: 'https://valora.test', href: 'https://valora.test/admin.html' };
 globalThis.document = { querySelector: () => ({ content: '/' }) };
 const respuesta = (status, cuerpo) => ({ status, ok: status < 400, json: async () => cuerpo });
+test('importes y medidas visibles se limitan a dos decimales', () => {
+ assert.equal(dineroUSD('1234.5'),'$1.234,50');
+ assert.equal(cantidadMedida('202.500000','G'),'202,5 g');
+ assert.equal(cantidadMedida('12.000000','UNIDAD'),'12 unid.');
+  assert.equal(centavosDesdeUSD('0.5'),50);
+  assert.equal(centavosDesdeUSD('0.50'),50);
+  assert.equal(centavosDesdeUSD('0.29'),29);
+  assert.throws(()=>centavosDesdeUSD('0.001'));
+});
+
+test('formularios avanzados preservan precisión interna mientras el valor redondeado no se edita', () => {
+ const documentoAnterior=globalThis.document, opcionAnterior=globalThis.Option;
+ class Elemento { constructor(tag){this.tagName=tag.toUpperCase();this.children=[];this.value='';} append(...hijos){this.children.push(...hijos);} }
+ globalThis.document={createElement:tag=>new Elemento(tag)};
+ globalThis.Option=class {constructor(text,value){this.text=text;this.value=value;}};
+ try {
+  const costo={nombre:'costo_unitario',tipo:'numeric'};
+  const costoInput=campoTabla(costo,'0.003450').input;
+  assert.equal(costoInput.value,'0.00');
+  assert.deepEqual(valoresFormulario([{c:costo,input:costoInput}],false),{});
+  costoInput.value='0.25';costoInput._valorRedondeadoEditado=true;
+  assert.deepEqual(valoresFormulario([{c:costo,input:costoInput}],false),{costo_unitario:'0.25'});
+  const tarifa={nombre:'precio_base_centavos',tipo:'integer'};
+  const tarifaInput=campoTabla(tarifa,1234).input;
+  assert.equal(tarifaInput.value,'12.34');
+  tarifaInput.value='13.50';tarifaInput._valorRedondeadoEditado=true;
+  assert.deepEqual(valoresFormulario([{c:tarifa,input:tarifaInput}],false),{precio_base_centavos:1350});
+ } finally {globalThis.document=documentoAnterior;globalThis.Option=opcionAnterior;}
+});
 test('crear cuenta usa el cargo autorizado y conserva el código al seleccionar', () => {
  const anterior=globalThis.document;
  class Elemento {constructor(){this.children=[];}append(...n){this.children.push(...n);}prepend(n){this.children.unshift(n);}}

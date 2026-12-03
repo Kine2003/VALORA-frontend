@@ -1,4 +1,5 @@
 import { solicitarApi } from "./api.js";
+import { centavosDesdeUSD } from "./formato.js";
 
 export function rutaRegistro(tabla, fila) {
   const base = "admin/tablas/" + encodeURIComponent(tabla.nombre);
@@ -25,8 +26,12 @@ export function eliminarRegistro(tabla, fila) {
 export function valoresFormulario(entradas, nuevo) {
   const valores = {};
   for (const { c, input } of entradas) {
+    if (!nuevo && input._valorVisibleOriginal !== undefined && !input._valorRedondeadoEditado && input.value === input._valorVisibleOriginal) continue;
     if (nuevo && input.value === "" && !c.requerido) continue;
     if (input.value === "") valores[c.nombre] = null;
+    else if (input._centavosUSD) {
+      valores[c.nombre] = centavosDesdeUSD(input.value);
+    }
     else if (/int/.test(c.tipo)) {
       const numero = Number(input.value);
       if (!Number.isSafeInteger(numero)) throw new Error("El campo " + c.nombre + " requiere un entero válido.");
