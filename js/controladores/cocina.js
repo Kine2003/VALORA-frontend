@@ -1,5 +1,4 @@
-import { opcionesUnidad } from './compras-cocina.js';
-import { mostrarCompras, mostrarProveedores } from './compras-cocina.js';
+import { cantidadVisible, opcionesUnidad, mostrarCompras, mostrarProveedores } from './compras-cocina.js';
 import { paginacion } from '../vistas/paginacion.js';
 import { solicitarApi } from '../modelos/api.js';
 import { nodo, boton, botonEliminar, campo } from '../vistas/formularios.js';
@@ -51,10 +50,24 @@ export async function inicializarCocina({registrar,aviso, ruta = 'admin/cocina',
     zona.replaceChildren(nodo('h3', '', 'Ingredientes disponibles'));
     const editable = rutaBase === 'admin/cocina' && !permisos;
     const editor = nodo('div');
+    if (editable) {
+      const alta = nodo('form','gestion-form');
+      const nombre = campo('nombre','text');
+      const unidad = campo('unidad_base','text','G',[{id:'G',nombre:'Gramos'},{id:'ML',nombre:'Mililitros'},{id:'UNIDAD',nombre:'Unidades'}]);
+      nombre.input.maxLength = 150;
+      nombre.input.required = true;
+      unidad.input.required = true;
+      alta.append(nodo('h3','','Nuevo ingrediente'),nombre.label,unidad.label);
+      guardarEdicion(alta,'Crear ingrediente',async()=>solicitarApi('admin/tablas/insumo',{metodo:'POST',cuerpo:{valores:{
+        codigo:'INS-'+crypto.randomUUID().replaceAll('-','').slice(0,20).toUpperCase(),
+        nombre:nombre.input.value.trim(),unidad_base:unidad.input.value,stock_minimo:'0',requiere_vencimiento:0,activo:1,
+      }}}));
+      zona.append(alta);
+    }
     function abrir(i) {
       const form = nodo('form','gestion-form');
       const costo = campo('Costo por unidad base (USD)','number',i.costoUnitario);
-      costo.input.min = '0'; costo.input.step = '0.000001';
+      costo.input.min = '0'; costo.input.step = '0.01';
       const estado = campo('Estado','text',String(Number(i.activo)),[{id:'1',nombre:'Activo'},{id:'0',nombre:'Inactivo'}]);
       estado.input.required = true;
       form.append(costo.label,estado.label);
@@ -77,10 +90,10 @@ export async function inicializarCocina({registrar,aviso, ruta = 'admin/cocina',
       const lotes = (datos.lotes || []).filter(l => String(l.idInsumo) === String(i.id));
       if (!lotes.length) { editor.append(nodo('p','admin-ayuda','Registra una compra para crear el primer lote.')); return; }
       const ajuste = nodo('form','gestion-form');
-      const lote = campo('Lote','text',lotes[0].id,lotes.map(l => ({id:l.id,nombre:l.codigoLote + ' · ' + l.stock + ' ' + i.unidad})));
+      const lote = campo('Lote','text',lotes[0].id,lotes.map(l => ({id:l.id,nombre:l.codigoLote + ' · ' + cantidadVisible(l.stock,i.unidad)})));
       const tipo = campo('Movimiento','text','AJUSTE_S',[{id:'AJUSTE_S',nombre:'Salida'},{id:'AJUSTE_E',nombre:'Entrada'}]);
       const cantidad = campo('cantidad','number'), motivo = campo('Motivo del ajuste');
-      cantidad.input.min = '0.000001'; cantidad.input.step = '0.000001';
+      cantidad.input.min = '0.01'; cantidad.input.step = '0.01';
       for (const f of [lote,tipo,cantidad,motivo]) { f.input.required = true; ajuste.append(f.label); }
       const referencia = crypto.randomUUID();
       guardarEdicion(ajuste,'Registrar ajuste',() => solicitarApi(rutaBase+'/ajustes-stock',{metodo:'POST',cuerpo:{
@@ -88,9 +101,9 @@ export async function inicializarCocina({registrar,aviso, ruta = 'admin/cocina',
       }}));
       editor.append(ajuste);
     }
-    zona.append(tabla(['Ingrediente','Unidad base','Stock disponible','Costo por unidad (USD)','Estado'],
+    zona.append(tabla(['Ingrediente','Stock disponible','Costo por unidad base (USD)','Estado'],
       datos.ingredientes.map(i => [editable ? boton(i.nombre,() => { abrir(i); editor.querySelector('input')?.focus(); }) : i.nombre,
-        i.unidad,i.stock,i.costoUnitario ?? 'Pendiente',Number(i.activo)?'Activo':'Inactivo'])),editor);
+        cantidadVisible(i.stock,i.unidad),i.costoUnitario ?? 'Pendiente',Number(i.activo)?'Activo':'Inactivo'])),editor);
   }
   function camposReceta(form,componentes=[]) {
       const filas = nodo('div','receta-filas'), entradas = [];
@@ -244,7 +257,7 @@ export async function inicializarCocina({registrar,aviso, ruta = 'admin/cocina',
       enviar.disabled = true;
       try {
         const plan = await solicitarApi(rutaBase+'/planificar', { metodo: 'POST', cuerpo: { platos: entradas.map(i => ({ idOpcion: i.plato.value, porciones: Number(i.porciones.value) })) } });
-        resultado.replaceChildren(nodo('p', 'admin-ayuda', plan.listo ? 'Hay ingredientes para este plan.' : plan.advertencia || 'Faltan ingredientes para este plan.'), tabla(['Ingrediente', 'Necesario', 'Disponible', 'Faltante', 'Unidad'], plan.ingredientes.map(i => [i.nombre, i.necesario, i.stock, i.faltante, i.unidad])));
+        resultado.replaceChildren(nodo('p', 'admin-ayuda', plan.listo ? 'Hay ingredientes para este plan.' : plan.advertencia || 'Faltan ingredientes para este plan.'), tabla(['Ingrediente', 'Necesario', 'Disponible', 'Faltante'], plan.ingredientes.map(i => [i.nombre, cantidadVisible(i.necesario,i.unidad), cantidadVisible(i.stock,i.unidad), cantidadVisible(i.faltante,i.unidad)])));
       } catch (error) { resultado.textContent = error.message; }
       finally { enviar.disabled = false; }
     });

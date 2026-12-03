@@ -8,6 +8,13 @@ export function opcionesUnidad(base, compra=false) {
   return (compra && lista.length ? [...lista,['PACA','Paca / caja']] : lista).map(([id,nombre])=>({id,nombre}));
 }
 
+export function cantidadVisible(valor, unidad) {
+  const numero=Number(valor);
+  const cantidad=Number.isFinite(numero) ? numero.toFixed(2).replace(/\.?0+$/u,'') : String(valor);
+  const etiquetas={G:'g',ML:'ml',UNIDAD:'unid.'};
+  return cantidad+' '+(etiquetas[unidad]||unidad||'');
+}
+
 function mostrarFactura(factura) {
   const dialogo = nodo('dialog','dialogo-gestion');
   const titulo = 'Comprobante de compra ' + factura.numero;
@@ -34,36 +41,45 @@ export function mostrarCompras({ zona, datos, rutaBase, guardarEdicion, ingredie
   const entradas = new Map();
   function agregar(idInsumo) {
     const fila = nodo('fieldset','gestion-grid');
-    const campos = [
-      campo('idInsumo','text',idInsumo,datos.ingredientes.filter(i => Number(i.activo) && datos.proveedores.find(p=>p.id===elegir.input.value)?.insumos.includes(i.id)).map(i => ({id:i.id,nombre:i.nombre + ' (' + i.unidad + ')'}))),
-      campo('unidad','text','',[]), campo('contenido','number'), campo('cantidad','number'), campo('Precio por presentación (USD)','number'), campo('fechaVencimiento','date')
-    ];
-    for (const { input,label } of campos) {
-      input.required = input.name !== 'fechaVencimiento';
-      if (input.type === 'number') { input.min = input.name === 'cantidad' ? '0.000001' : '0'; input.step = input.name === 'cantidad' ? '0.000001' : '0.0001'; }
-      if (input.name === 'codigoLote') input.maxLength = 100;
-      fila.append(label);
-    }
-    const [insumo,unidad,contenido,,precio]=campos;
+    const insumo=campo('idInsumo','text',idInsumo,datos.ingredientes.filter(i => Number(i.activo)).map(i => ({id:i.id,nombre:i.nombre + ' (' + i.unidad + ')'})));
+    const unidad=campo('unidad','text','',[]), contenido=campo('contenido','number');
+    const cantidad=campo('cantidad','number'), precio=campo('Precio por unidad (USD)','number'), vencimiento=campo('fechaVencimiento','date');
     precio.input.name='precioUnitario';
+    cantidad.input.min='0.01'; cantidad.input.step='0.01'; cantidad.input.required=true;
+    precio.input.min='0'; precio.input.step='0.01'; precio.input.required=true;
+    vencimiento.input.required=false;
+    const presentacion=nodo('details','compra-presentacion');
+    presentacion.append(nodo('summary','','¿Compras en una presentación distinta?'));
+    unidad.label.firstChild.textContent='Presentación';
+    contenido.input.min='0.01'; contenido.input.step='0.01';
     const mostrarPaca=()=>{contenido.label.hidden=unidad.input.value!=='PACA';contenido.input.required=!contenido.label.hidden;if(contenido.label.hidden)contenido.input.value='';};
+    const actualizarEtiquetas=()=>{
+      const base=datos.ingredientes.find(i=>i.id===insumo.input.value)?.unidad || '';
+      cantidad.label.firstChild.textContent='Cantidad ('+(unidad.input.value||base)+')';
+      precio.label.firstChild.textContent='Costo por '+(unidad.input.value||base)+' (USD)';
+      contenido.label.firstChild.textContent='Contenido de cada empaque ('+base+')';
+    };
     const actualizar=()=>{
       const base=datos.ingredientes.find(i=>i.id===insumo.input.value)?.unidad;
       unidad.input.replaceChildren(...opcionesUnidad(base,true).map(o=>new Option(o.nombre,o.id)));
-      contenido.label.firstChild.textContent='Contenido de cada paca ('+(base||'unidad base')+')';
+      unidad.input.value=base || '';
       mostrarPaca();
+      actualizarEtiquetas();
     };
-    unidad.label.firstChild.textContent='Presentación de compra';
-    contenido.input.step='0.000001'; contenido.input.min='0.000001';
-    insumo.input.addEventListener('change',actualizar);unidad.input.addEventListener('change',mostrarPaca);actualizar();
-    entradas.set(fila,campos);
+    insumo.input.required=true;
+    unidad.input.required=true;
+    unidad.input.addEventListener('change',()=>{mostrarPaca();actualizarEtiquetas();});
+    insumo.input.addEventListener('change',actualizar);actualizar();
+    presentacion.append(unidad.label,contenido.label);
+    fila.append(insumo.label,cantidad.label,precio.label,vencimiento.label,presentacion);
+    entradas.set(fila,[insumo,unidad,contenido,cantidad,precio,vencimiento]);
     fila.append(boton('Quitar ingrediente',() => { entradas.delete(fila); fila.remove(); }));
     filas.append(fila);
   }
   elegir.input.addEventListener('change',()=>{entradas.clear();filas.replaceChildren();agregar();});
   agregar(ingrediente);
   const referencia = crypto.randomUUID();
-  form.append(nodo('h3','','Registrar compra'),elegir.label,filas,boton('Añadir otro ingrediente',() => agregar()));
+  form.append(nodo('h3','','Registrar compra'),elegir.label,filas,boton('Añadir otra línea',() => agregar()));
   guardarEdicion(form,'Registrar compra',async () => {
     if (!entradas.size) throw new Error('Añade al menos un ingrediente.');
     const lineas = Array.from(entradas.values(), campos => Object.fromEntries(campos.filter(c => c.input.value !== '').map(c => [c.input.name,c.input.value])));

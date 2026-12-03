@@ -11,7 +11,7 @@ export function botonEliminar(etiqueta, pregunta, operar, fallo) {
   return control;
 }
 export function campo(nombre, tipo = 'text', valor = '', opciones) {
-  const etiquetas = {idPaquete:'Paquete', idTipoComida:'Tipo de comida', tipo:'Tipo de plato', alergenos:'Alérgenos (opcional)', precioAdicionalCentavos:'Precio adicional por persona (centavos USD)', idOpcion:'Plato', idInsumo:'Ingrediente', idProveedor:'Proveedor', precioUnitario:'Costo por unidad base (USD)', codigoLote:'Código de lote', fechaVencimiento:'Fecha de vencimiento', porciones:'Porciones', cantidad:'Cantidad', password:'Contraseña', correo:'Correo o usuario', nombre:'Nombre'};
+  const etiquetas = {idPaquete:'Paquete', idTipoComida:'Tipo de comida', tipo:'Tipo de plato', alergenos:'Alérgenos (opcional)', precioAdicionalCentavos:'Precio adicional por persona (centavos USD)', idOpcion:'Plato', idInsumo:'Ingrediente', idProveedor:'Proveedor', precioUnitario:'Costo por unidad base (USD)', codigoLote:'Código de lote', fechaVencimiento:'Vencimiento (opcional)', unidad_base:'Unidad base', porciones:'Porciones', cantidad:'Cantidad', password:'Contraseña', correo:'Correo o usuario', nombre:'Nombre'};
   const label = nodo('label', 'gestion-campo', etiquetas[nombre] || nombre.replaceAll('_', ' '));
   const input = opciones ? document.createElement('select') : document.createElement('input');
   if (opciones) { input.append(new Option('Seleccionar', '')); for (const op of opciones) input.append(new Option(op.etiqueta ?? op.nombre ?? op, op.valor ?? op.id ?? op)); }
