@@ -11,38 +11,10 @@
   <link rel="stylesheet" href="assets/editorial.css">
   <link rel="stylesheet" href="assets/cuenta.css">
   <link rel="stylesheet" href="assets/pedidos.css">
-  <script type="module" src="js/controladores/mis-pedidos.js"></script>
+  
 </head>
 <body class="cuenta-pagina">
-  <a class="skip-link" href="#contenido">Saltar a mis pedidos</a>
-  <header class="cabecera">
-    <div class="contenedor pedidos-nav">
-        <a class="marca" href="index.html" aria-label="Válora, inicio"><img class="logo-simbolo" src="assets/logo-valora.svg" alt="" width="48" height="48"><span class="marca-wordmark">Válora<small>CATERING EMPRESARIAL</small></span></a>
-      <nav class="cuenta-navegacion" aria-label="Navegación principal">
-        <a href="index.html#paquetes">Catálogo</a>
-
-      </nav>
-      <a class="acceso-pedidos" aria-current="page" href="pedidos.html">Mis pedidos <span aria-hidden="true">&nearr;</span></a>
-      <a id="campana-avisos" class="boton-icono" href="#avisos" aria-label="Ver notificaciones" title="Notificaciones"><svg class="icono" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 17h14l-2-3V9a5 5 0 0 0-10 0v5zM10 20a2 2 0 0 0 4 0"/></svg></a>
-    </div>
-  </header>
-  <main id="contenido" tabindex="-1">
-    <section class="cuenta-portada" aria-labelledby="titulo-pedidos">
-      <img src="assets/catering-hero-small.jpg" alt="" width="960" height="640" fetchpriority="high">
-      <div class="contenedor"><p class="cuenta-ruta"><a href="index.html">Inicio</a><span aria-hidden="true">/</span>Mi cuenta</p>
-        <h1 id="titulo-pedidos">Mis <em>pedidos</em></h1>
-        <p>Consulta el estado de tus eventos, revisa los menús y encuentra tus facturas.</p>
-      </div>
-    </section>
-    <div class="contenedor pedidos-pagina">
-      <p role="status" id="estado-pedidos">Cargando tus pedidos…</p>
-      <div id="entrar-pedidos" class="cuenta-bienvenida" hidden>
-        <h2>Entra a tu cuenta</h2>
-        <p>Usa la cuenta con la que solicitaste el servicio para ver tus pedidos y cotizaciones.</p>
-        <a class="boton boton-morado" href="index.html?acceso=1&amp;destino=pedidos">Iniciar sesión</a>
-      </div>
-      <section id="solicitudes" aria-label="Historial de pedidos y cotizaciones"><ul class="cuenta-lista" id="lista-pedidos"></ul></section>
-    </div>
-  </main>
-</body>
+    <div id="root"></div>
+    <noscript>Activa JavaScript para usar Válora.</noscript>
+  </body>
 </html>

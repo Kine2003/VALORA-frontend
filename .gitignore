@@ -2,3 +2,4 @@
 users*.txt
 accesos-privados/
 /dist/
+/node_modules/

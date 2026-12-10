@@ -1,29 +1,28 @@
 # Válora · Frontend
 
-Interfaz de catering para clientes, personal operativo y administración. Utiliza HTML, CSS y módulos de JavaScript nativos. Las fuentes, las fotografías del catálogo y los estilos se sirven desde el proyecto.
+Interfaz de catering para clientes, personal operativo y administración. La interfaz interactiva utiliza React 19, módulos ES y la cuadrícula de Bootstrap. Las fuentes, las fotografías del catálogo y los estilos se sirven desde el proyecto.
 
 ## Inicio local
 
 Usa Node.js 24 o posterior. Con PostgreSQL y las variables del backend ya configurados, ejecuta desde la carpeta que contiene los dos repositorios:
 
 ```powershell
-cd VALORA-backend
+cd VALORA-frontend
+npm ci
+npm run build
+cd ../VALORA-backend
 npm start
 ```
 
 Abre [el sitio local](http://127.0.0.1:3001). La API sirve la interfaz y las rutas `/api/v1/` en el mismo origen. Para trabajar con el servidor de desarrollo del frontend, deja el backend activo y ejecuta `npm start` en otra terminal desde `VALORA-frontend`. Abre [el frontend de desarrollo](http://127.0.0.1:3002). Su proxy admite un backend HTTP local mediante `API_BASE_URL`.
 
-## Modelo, vista y controlador
+## Arquitectura del cliente
 
-| Capa | Archivos | Responsabilidad |
-| --- | --- | --- |
-| Modelo | `js/modelos/` | Valida productos y solicitudes, calcula importes en centavos, conserva el carrito, restaura la sesión y consulta la API. El modelo de registros construye las rutas con las claves de cada tabla. |
-| Vista | Páginas HTML, `assets/` y `js/vistas/` | Muestra el catálogo, las órdenes del cliente, las métricas del panel, los servicios de la jornada, los formularios y las tablas. |
-| Controlador | `js/controladores/` | Recibe eventos, coordina las consultas y actualiza las vistas de acceso, tienda, administración, cocina y equipo. |
-| Entrada | `js/app.js` y `js/admin.js` | Carga el controlador del sitio público o del panel. |
+El punto de entrada en `src/main.jsx` restaura la sesión desde la API. La portada es pública, Mis pedidos requiere sesión y el panel comprueba los roles. El servidor vuelve a validar la autorización en cada operación. React carga por separado las vistas de `src/store`, `src/customer` y `src/admin`.
 
-Por ejemplo, al registrar un pago de prueba desde la cuenta, la vista comunica el pedido y el método al controlador de acceso. El modelo solicita la operación a la API. Si el servidor la acepta, el controlador vuelve a cargar la lista y la tarjeta muestra el estado guardado.
+Los componentes gestionan formularios, errores y datos visibles con hooks. Los modelos de `js/modelos` conservan las reglas de importes y el cliente Fetch que envía las cookies HttpOnly al mismo origen. El backend conserva las operaciones REST, los permisos y la persistencia en PostgreSQL.
 
+`npm run validate` ejecuta las comprobaciones de código y recursos, ESLint y la compilación con esbuild. Render sirve los módulos de producción desde `dist/assets/app` con nombres basados en su contenido. Al cambiar una vista se puede descargar la nueva versión sin invalidar todos los archivos del sitio.
 ## Recorridos de la presentación
 
 Al registrar una orden, escribe el nombre del evento (por ejemplo, «Almuerzo de aniversario»). En **Mis pedidos** puedes seguirla por nombre y número, abrir sus avisos y consultar la factura de demostración después del pago. La campana indica los avisos sin leer. En el panel administrativo, **Notificaciones** permite buscar por nombre o número; **Facturación → Facturas de pedidos** reúne los comprobantes de pagos y permite corregir datos de facturación indicando el motivo.

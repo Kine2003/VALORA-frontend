@@ -1,0 +1,119 @@
+.store-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  gap: 1.3rem;
+  margin-block: 1.8rem;
+}
+.store-card {
+  overflow: hidden;
+  border: 1px solid #dccfb9;
+  border-radius: 1rem;
+  background: #fffdf8;
+  color: #312a22;
+}
+.store-card > img {
+  width: 100%;
+  height: 12rem;
+  object-fit: cover;
+}
+.store-card > div {
+  padding: 1.4rem;
+  display: grid;
+  gap: 0.8rem;
+  justify-items: start;
+}
+.store-dialog {
+  width: min(34rem, calc(100% - 1rem));
+  max-height: 90dvh;
+  overflow: auto;
+  border: 1px solid #cbb996;
+  border-radius: 1rem;
+  padding: clamp(1rem, 3vw, 2rem);
+  background: #fffdf8;
+  color: #30251a;
+}
+.store-dialog.amplio {
+  width: min(43rem, calc(100% - 1rem));
+}
+.store-dialog::backdrop {
+  background: rgb(18 14 10 / 68%);
+}
+.store-dialog header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.1rem;
+}
+.store-dialog h2 {
+  font-size: clamp(1.5rem, 4vw, 2.4rem);
+}
+.store-dialog form,
+.store-quote {
+  display: grid;
+  gap: 0.85rem;
+}
+.store-dialog label,
+.store-quote label {
+  display: grid;
+  gap: 0.3rem;
+  font-weight: 600;
+}
+.store-dialog input,
+.store-dialog select,
+.store-dialog textarea,
+.store-quote input,
+.store-quote select,
+.store-quote textarea {
+  width: 100%;
+  min-height: 2.6rem;
+  border: 1px solid #bcb2a3;
+  background: white;
+  color: #241f1a;
+  border-radius: 0.35rem;
+  padding: 0.45rem 0.65rem;
+}
+.store-dialog .store-check {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+.store-check input {
+  width: 1.1rem;
+  min-height: 1.1rem;
+}
+.store-dialog fieldset {
+  padding: 0.75rem;
+}
+.store-dialog button:not(.boton),
+.store-lines button {
+  border: 1px solid #bfb198;
+  border-radius: 0.4rem;
+  padding: 0.4rem 0.75rem;
+  color: #33291d;
+  background: #f6efe1;
+}
+.store-dialog [role="alert"]:empty,
+.store-quote [role="status"]:empty {
+  display: none;
+}
+.store-lines {
+  padding: 0;
+  list-style: none;
+}
+.store-lines li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  align-items: center;
+  border-bottom: 1px solid #d8cbb5;
+  padding-block: 0.7rem;
+}
+.store-lines strong {
+  width: 100%;
+}
+.store-summary {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font: inherit;
+}
