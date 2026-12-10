@@ -512,6 +512,12 @@
   width: 100%;
   border-collapse: collapse;
 }
+.va-scroll-wide table {
+  min-width: 760px;
+}
+.va-scroll-wide td {
+  white-space: nowrap;
+}
 .va-scroll th,
 .va-scroll td {
   padding: 13px 15px;
@@ -531,6 +537,9 @@
 .va-scroll td {
   color: #36443b;
   font-size: 13px;
+}
+.va-scroll tbody tr:nth-child(even) {
+  background: #f7faf6;
 }
 .va-scroll tbody tr:hover {
   background: #fafcf9;

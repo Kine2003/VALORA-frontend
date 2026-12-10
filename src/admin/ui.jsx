@@ -237,7 +237,7 @@ export function Table({
   empty = "No hay elementos para mostrar. Cuando se registren, aparecerán aquí.",
 }) {
   return rows.length ? (
-    <div className="va-scroll">
+    <div className={"va-scroll" + (heads.length >= 6 ? " va-scroll-wide" : "")}>
       <table>
         <thead>
           <tr>
