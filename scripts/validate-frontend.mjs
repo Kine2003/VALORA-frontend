@@ -9,7 +9,7 @@ const archivos = [];
 
 async function recorrer(directorio) {
   for (const entrada of await readdir(directorio, { withFileTypes: true })) {
-    if (entrada.name === ".git" || entrada.name === "node_modules") continue;
+    if (entrada.name === "dist" || entrada.name === ".git" || entrada.name === "node_modules") continue;
     const ruta = join(directorio, entrada.name);
     if (entrada.isDirectory()) await recorrer(ruta);
     else archivos.push(ruta);

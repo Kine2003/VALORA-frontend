@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import { extname, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const root = fileURLToPath(new URL("../", import.meta.url));
+const root = fileURLToPath(new URL("../dist/", import.meta.url));
 const api = new URL(process.env.API_BASE_URL || "http://127.0.0.1:3001").origin;
 if(!['127.0.0.1','localhost'].includes(new URL(api).hostname)||new URL(api).protocol!=='http:')throw new Error('El proxy de desarrollo solo admite una API HTTP local.');
 const tipos = {'.webp':'image/webp','.avif':'image/avif',
