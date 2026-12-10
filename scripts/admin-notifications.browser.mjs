@@ -172,18 +172,24 @@ try {
     .first()
     .evaluate((summary) => {
       document.documentElement.dataset.theme = "dark";
-      summary.parentElement.open = true;
-      return [
+      const readColors = () => [
         getComputedStyle(summary).color,
         getComputedStyle(summary.querySelector("small")).color,
         getComputedStyle(summary.querySelector("strong")).color,
       ];
+      const closed = readColors();
+      summary.parentElement.open = true;
+      return { closed, open: readColors() };
     });
-  assert.deepEqual(darkThemeSummaryColors, [
+  const expectedNoticeTextColors = [
     "rgb(32, 44, 37)",
     "rgb(32, 44, 37)",
     "rgb(32, 44, 37)",
-  ]);
+  ];
+  assert.deepEqual(darkThemeSummaryColors, {
+    closed: expectedNoticeTextColors,
+    open: expectedNoticeTextColors,
+  });
 
   const response = page.waitForResponse((result) =>
     result.url().endsWith("/api/v1/admin/avisos/leidos"),

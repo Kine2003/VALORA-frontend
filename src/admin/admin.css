@@ -635,6 +635,7 @@
 }
 .va-notice summary {
   cursor: pointer;
+  color: #202c25;
 }
 .va-notice summary strong,
 .va-notice small {
