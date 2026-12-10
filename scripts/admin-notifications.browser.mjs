@@ -13,6 +13,7 @@ try {
   const errors = [];
   const unhandledRoutes = [];
   let avisoRequests = 0;
+  const avisosLeidos = new Set();
   page.on("pageerror", (error) => errors.push(error.message));
   await page.addInitScript(() => {
     class MockEventSource extends EventTarget {
@@ -84,7 +85,17 @@ try {
           leido: false,
         });
       }
-      data = { avisos, noLeidos: avisos.length };
+      avisos.forEach((aviso) => {
+        aviso.leido = avisosLeidos.has(aviso.id);
+      });
+      data = {
+        avisos,
+        noLeidos: avisos.filter((aviso) => !aviso.leido).length,
+      };
+    } else if (recurso === "admin/avisos/leidos") {
+      const { ids = [] } = route.request().postDataJSON();
+      ids.forEach((id) => avisosLeidos.add(id));
+      data = { leidos: true };
     } else {
       unhandledRoutes.push(recurso);
       data = { error: "Ruta no configurada en esta prueba." };
@@ -101,6 +112,22 @@ try {
   await page.getByText("Nuevo aviso", { exact: true }).waitFor();
   await page.getByText("Pedido nuevo", { exact: true }).waitFor();
   await page.getByRole("button", { name: "Avisos, 2 sin leer" }).waitFor();
+
+  const toastColors = await page
+    .locator(".va-notification-toast")
+    .evaluate((element) => {
+      const action = getComputedStyle(
+        element.querySelector(".va-notification-actions button"),
+      );
+      return {
+        background: getComputedStyle(element).backgroundColor,
+        actionColor: action.color,
+        actionBackground: action.backgroundColor,
+      };
+    });
+  assert.equal(toastColors.background, "rgb(25, 61, 48)");
+  assert.equal(toastColors.actionColor, "rgb(25, 61, 48)");
+  assert.equal(toastColors.actionBackground, "rgb(231, 201, 130)");
 
   const desktop = await page
     .locator(".va-notification-toast")
@@ -125,6 +152,28 @@ try {
   await page.getByRole("heading", { name: "Avisos", level: 1 }).waitFor();
   await page.getByText("Pedido nuevo", { exact: true }).waitFor();
   assert.equal(await page.locator(".va-notice-unread").count(), 2);
+
+  const noticeActionColors = await page
+    .getByRole("button", { name: "Marcar como leído" })
+    .first()
+    .evaluate((button) => ({
+      text: getComputedStyle(button).color,
+      background: getComputedStyle(button).backgroundColor,
+      card: getComputedStyle(button.closest(".va-notice")).backgroundColor,
+    }));
+  assert.deepEqual(noticeActionColors, {
+    text: "rgb(255, 255, 255)",
+    background: "rgb(25, 61, 48)",
+    card: "rgb(255, 253, 247)",
+  });
+
+  const response = page.waitForResponse((result) =>
+    result.url().endsWith("/api/v1/admin/avisos/leidos"),
+  );
+  await page.getByRole("button", { name: "Marcar como leído" }).first().click();
+  assert.equal((await response).status(), 200);
+  await page.getByText("Leído", { exact: true }).waitFor();
+  assert.equal(await page.locator(".va-notice-unread").count(), 1);
   assert.deepEqual(errors, []);
   assert.deepEqual(unhandledRoutes, []);
   assert(avisoRequests >= 2);

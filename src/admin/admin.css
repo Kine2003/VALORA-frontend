@@ -609,6 +609,19 @@
   justify-content: space-between;
   gap: 1rem;
   margin: 10px 0;
+  color: #202c25;
+}
+.va-notice button {
+  min-height: 44px;
+  align-self: flex-start;
+  border-color: #193d30;
+  background: #193d30;
+  color: #fff;
+  font-weight: 700;
+}
+.va-notice button:hover:not(:disabled) {
+  border-color: #285d48;
+  background: #285d48;
 }
 .va-notice-unread {
   border-left: 4px solid var(--gold);
@@ -652,7 +665,7 @@
   border: 1px solid #d5b875;
   border-left: 4px solid #d5b875;
   border-radius: 12px;
-  background: var(--forest-dark);
+  background: var(--forest-dark, #193d30);
   color: #fff;
   box-shadow: 0 12px 32px #10271a38;
 }
@@ -690,6 +703,16 @@
   background: transparent;
   color: #fff;
   font-size: 12px;
+}
+.va-notification-actions button:first-child {
+  border-color: #e7c982;
+  background: #e7c982;
+  color: #193d30;
+  font-weight: 700;
+}
+.va-notification-actions button:first-child:hover:not(:disabled) {
+  border-color: #f1d99f;
+  background: #f1d99f;
 }
 .va-notification-actions button:hover:not(:disabled) {
   border-color: #ffffffaa;
