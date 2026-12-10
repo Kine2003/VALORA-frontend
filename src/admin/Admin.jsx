@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { esEquipo } from "../../js/modelos/sesion.js";
+import { solicitarApi, urlApi } from "../../js/modelos/api.js";
 import {
   Action,
   FetchState,
@@ -53,7 +54,8 @@ const navigation = {
   notificaciones: {
     title: "Avisos",
     group: "Administración",
-    description: "Atiende novedades y cambios que necesitan revisión.",
+    description:
+      "Consulta cambios de pedidos, pagos e inventario; los avisos nuevos llegan automáticamente.",
   },
   registros: {
     title: "Listas y cuentas",
@@ -80,7 +82,6 @@ const urls = {
   cocina: "admin/cocina",
   catalogo: "admin/catalogo",
   personas: "admin/clientes",
-  notificaciones: "admin/avisos",
 };
 function Stats({ stats }) {
   const metrics = [
@@ -285,14 +286,26 @@ export default function Admin({ usuario, refrescarSesion }) {
     ),
     [rev, setRev] = useState(0),
     [menu, setMenu] = useState(false),
-    [sub, switchSub] = useState("");
-  const menuButton = useRef(null);
+    [sub, switchSub] = useState(""),
+    [noticeRev, setNoticeRev] = useState(0),
+    [noticeToast, setNoticeToast] = useState(null),
+    [eventsDisconnected, setEventsDisconnected] = useState(false),
+    [eventsError, setEventsError] = useState("");
+  const menuButton = useRef(null),
+    knownNoticeIds = useRef(null);
   const refresh = () => setRev((v) => v + 1);
   const admin = usuario.roles.includes("ADMINISTRADOR"),
     team = esEquipo({ usuario }),
     profile = useData(team ? "equipo/panel" : null, rev),
+    noticeState = useData(admin ? "admin/avisos" : null, noticeRev),
+    noticesReady = Boolean(noticeState.data),
     perm = profile.data?.permisos || [],
     roles = usuario.roles;
+  const refreshNotices = useCallback(
+    () => setNoticeRev((value) => value + 1),
+    [],
+  );
+  const noticeCount = noticeState.data?.noLeidos || 0;
   const allowed = admin
     ? Object.keys(navigation)
     : team
@@ -332,6 +345,67 @@ export default function Admin({ usuario, refrescarSesion }) {
         : null,
       rev,
     );
+  useEffect(() => {
+    if (!noticeState.data) return;
+    const avisos = noticeState.data.avisos || [];
+    if (knownNoticeIds.current) {
+      const nuevos = avisos.filter(
+        (aviso) => !aviso.leido && !knownNoticeIds.current.has(aviso.id),
+      );
+      if (nuevos.length) {
+        setNoticeToast({
+          count: nuevos.length,
+          title: nuevos[0].motivo || label(nuevos[0].tipo),
+          message: nuevos[0].mensaje,
+        });
+      }
+    }
+    knownNoticeIds.current = new Set(avisos.map((aviso) => aviso.id));
+  }, [noticeState.data]);
+  useEffect(() => {
+    if (!admin || !noticesReady) return;
+    if (typeof EventSource === "undefined") {
+      setEventsDisconnected(true);
+      setEventsError("Este navegador no admite avisos en vivo.");
+      return;
+    }
+    let consultandoSesion = false;
+    let consultoSesion = false;
+    const events = new EventSource(urlApi("admin/avisos/eventos").toString(), {
+      withCredentials: true,
+    });
+    const refresh = () => refreshNotices();
+    let active = true;
+    events.addEventListener("aviso", refresh);
+    events.onopen = () => {
+      setEventsDisconnected(false);
+      setEventsError("");
+      consultoSesion = false;
+      refresh();
+    };
+    events.onerror = () => {
+      setEventsDisconnected(true);
+      if (consultoSesion || consultandoSesion) return;
+      consultoSesion = true;
+      consultandoSesion = true;
+      void solicitarApi("auth/sesion")
+        .catch((error) => {
+          if (active) setEventsError(error.message);
+        })
+        .finally(() => {
+          consultandoSesion = false;
+        });
+    };
+    return () => {
+      active = false;
+      events.close();
+    };
+  }, [admin, noticesReady, refreshNotices]);
+  useEffect(() => {
+    if (!noticeToast) return;
+    const timer = setTimeout(() => setNoticeToast(null), 8000);
+    return () => clearTimeout(timer);
+  }, [noticeToast]);
   useEffect(() => {
     function sync() {
       setSection(location.hash.slice(1) || "resumen");
@@ -393,10 +467,20 @@ export default function Admin({ usuario, refrescarSesion }) {
                     key={id}
                     data-vista={id}
                     aria-current={active === id ? "page" : undefined}
+                    aria-label={
+                      id === "notificaciones" && noticeCount
+                        ? `Avisos, ${noticeCount} sin leer`
+                        : undefined
+                    }
                     onClick={() => go(id)}
                   >
                     <span className="va-nav-dot" aria-hidden="true" />
                     {navigation[id].title}
+                    {id === "notificaciones" && noticeCount > 0 && (
+                      <span className="va-nav-count" aria-hidden="true">
+                        {noticeCount > 99 ? "99+" : noticeCount}
+                      </span>
+                    )}
                   </button>
                 ))}
               </div>
@@ -444,6 +528,11 @@ export default function Admin({ usuario, refrescarSesion }) {
           <a className="va-site-link" href="./index.html">
             Ver sitio <span aria-hidden="true">↗</span>
           </a>
+          {eventsDisconnected && (
+            <span className="va-events-status" role="status">
+              {eventsError || "Reconectando avisos…"}
+            </span>
+          )}
         </header>
         <main id="principal">
           <div className="va-heading">
@@ -500,6 +589,12 @@ export default function Admin({ usuario, refrescarSesion }) {
             </FetchState>
           ) : active === "finanzas" ? (
             <Bills admin={admin} revision={rev} refresh={refresh} />
+          ) : active === "notificaciones" ? (
+            <FetchState state={noticeState}>
+              {(d) => (
+                <Notices data={d} refresh={refreshNotices} />
+              )}
+            </FetchState>
           ) : team ? (
             <FetchState state={profile}>
               {(d) =>
@@ -566,8 +661,6 @@ export default function Admin({ usuario, refrescarSesion }) {
                   <Customers data={d} />
                 ) : active === "catalogo" ? (
                   <Catalog data={d} refresh={refresh} />
-                ) : active === "notificaciones" ? (
-                  <Notices data={d} refresh={refresh} />
                 ) : (
                   <Kitchen
                     group={active}
@@ -594,6 +687,42 @@ export default function Admin({ usuario, refrescarSesion }) {
           )}
         </main>
       </div>
+      {noticeToast && (
+        <aside className="va-notification-toast">
+          <div
+            className="va-notification-copy"
+            role="status"
+            aria-live="polite"
+            aria-atomic="true"
+          >
+            <strong>
+              {noticeToast.count > 1
+                ? `${noticeToast.count} avisos nuevos`
+                : "Nuevo aviso"}
+            </strong>
+            <span>{noticeToast.title}</span>
+            <p>{noticeToast.message}</p>
+          </div>
+          <div className="va-notification-actions">
+            <button
+              type="button"
+              onClick={() => {
+                setNoticeToast(null);
+                go("notificaciones");
+              }}
+            >
+              Ver avisos
+            </button>
+            <button
+              type="button"
+              aria-label="Cerrar aviso"
+              onClick={() => setNoticeToast(null)}
+            >
+              ×
+            </button>
+          </div>
+        </aside>
+      )}
       {menu && (
         <button
           className="va-menu-scrim"

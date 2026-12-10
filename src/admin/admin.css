@@ -154,6 +154,21 @@
   background: #294d3d;
   color: #fff;
 }
+.va-nav-count {
+  display: inline-flex;
+  min-width: 22px;
+  min-height: 22px;
+  align-items: center;
+  justify-content: center;
+  margin-left: auto;
+  padding: 0 6px;
+  border-radius: 99px;
+  background: #e7c982;
+  color: #193d30;
+  font-size: 11px;
+  font-weight: 750;
+  line-height: 1;
+}
 .va-nav-dot,
 .va-task-dot {
   width: 8px;
@@ -260,6 +275,11 @@
 .va-site-link:hover,
 .va-link-button:hover {
   text-decoration: underline;
+}
+.va-events-status {
+  color: #9c302a;
+  font-size: 12px;
+  font-weight: 650;
 }
 .va-main main {
   width: min(100%, 1560px);
@@ -590,6 +610,10 @@
   gap: 1rem;
   margin: 10px 0;
 }
+.va-notice-unread {
+  border-left: 4px solid var(--gold);
+  background: #fffdf7;
+}
 .va-notice details {
   flex: 1;
 }
@@ -599,6 +623,82 @@
 .va-notice summary strong,
 .va-notice small {
   display: block;
+}
+.va-notice-status {
+  display: inline-block;
+  margin-top: 8px;
+  padding: 3px 8px;
+  border-radius: 99px;
+  background: #edf4ee;
+  color: #315d43;
+  font-size: 11px;
+  font-weight: 700;
+}
+.va-notice-unread .va-notice-status {
+  background: #f7edd6;
+  color: #6f4a12;
+}
+.va-notification-toast {
+  position: fixed;
+  z-index: 90;
+  top: max(1rem, env(safe-area-inset-top));
+  left: calc(264px + 1rem);
+  display: flex;
+  width: min(390px, calc(100vw - 2rem));
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 15px;
+  border: 1px solid #d5b875;
+  border-left: 4px solid #d5b875;
+  border-radius: 12px;
+  background: var(--forest-dark);
+  color: #fff;
+  box-shadow: 0 12px 32px #10271a38;
+}
+.va-notification-copy {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.va-notification-copy strong,
+.va-notification-copy span {
+  display: block;
+}
+.va-notification-copy strong {
+  color: #f1d99f;
+  font-size: 12px;
+}
+.va-notification-copy span {
+  margin-top: 3px;
+  font-weight: 700;
+}
+.va-notification-copy p {
+  margin: 4px 0 0;
+  color: #e1e9e2;
+  font-size: 13px;
+}
+.va-notification-actions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 5px;
+}
+.va-notification-actions button {
+  min-height: 34px;
+  padding: 5px 8px;
+  border-color: #ffffff55;
+  background: transparent;
+  color: #fff;
+  font-size: 12px;
+}
+.va-notification-actions button:hover:not(:disabled) {
+  border-color: #ffffffaa;
+  background: #ffffff18;
+}
+.va-notification-actions button[aria-label] {
+  min-width: 34px;
+  padding-inline: 5px;
+  font-size: 18px;
 }
 .va-facts {
   display: grid;
@@ -702,11 +802,17 @@
   .va-panel {
     grid-template-columns: 230px minmax(0, 1fr);
   }
+  .va-notification-toast {
+    left: calc(230px + 1rem);
+  }
   .va-stats {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 @media (max-width: 760px) {
+  .va-notification-toast {
+    left: max(1rem, env(safe-area-inset-left));
+  }
   .va-panel {
     display: block;
   }

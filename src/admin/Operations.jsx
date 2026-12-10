@@ -271,7 +271,10 @@ export function Notices({ data, refresh }) {
         </label>
       </div>
       {visible.map((a) => (
-          <article className="va-notice" key={a.id}>
+          <article
+            className={"va-notice" + (a.leido ? "" : " va-notice-unread")}
+            key={a.id}
+          >
             <details>
               <summary>
                 <small>
@@ -279,6 +282,9 @@ export function Notices({ data, refresh }) {
                   {new Date(a.creadoEn).toLocaleDateString("es-EC")}
                 </small>
                 <strong>{a.motivo || a.mensaje}</strong>
+                <span className="va-notice-status">
+                  {a.leido ? "Leído" : "Sin leer"}
+                </span>
               </summary>
               <p>{a.mensaje}</p>
               {a.resumen && <Facts values={a.resumen} />}
@@ -311,7 +317,7 @@ export function Notices({ data, refresh }) {
                   refresh();
                 }}
               >
-                <span aria-label="Marcar como visto">×</span>
+                Marcar como leído
               </Action>
             )}
           </article>

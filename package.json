@@ -10,6 +10,7 @@
     "start": "node scripts/serve-local.mjs",
     "validate": "node scripts/validate-frontend.mjs && npm run lint && npm run build",
     "test": "node scripts/test-sesion.mjs && node --test scripts/react-customer.test.mjs",
+    "test:admin-notifications": "node scripts/admin-notifications.browser.mjs",
     "build": "node scripts/compilar-react.mjs",
     "lint": "eslint src",
     "prestart": "npm run build"
