@@ -1,3 +1,4 @@
+import { dineroUSD, centavosDesdeUSD, cantidadMedida } from "../../js/modelos/formato.js";
 import { useState } from "react";
 import { Action, Field, Form, Modal, Table, write } from "./ui.jsx";
 const options = {
@@ -163,6 +164,7 @@ function KitchenForm({ mode, record, d, base, close, refresh }) {
         },
         record ? "PATCH" : "POST",
       );
+    if (mode === "Crear ingrediente") await write("admin/tablas/insumo", {valores:{nombre:v.nombre.trim(),unidad_base:v.unidad_base,stock_minimo:"0",requiere_vencimiento:0,activo:1}});
     if (mode === "Editar ingrediente")
       await write(
         "admin/tablas/insumo/" + record.id,
@@ -183,7 +185,7 @@ function KitchenForm({ mode, record, d, base, close, refresh }) {
             modo_precio: v.modo,
             ...(v.modo === "RECETA"
               ? { factor_venta: v.factor }
-              : { precio_manual_centavos: Math.round(Number(v.precio) * 100) }),
+              : { precio_manual_centavos: centavosDesdeUSD(v.precio) }),
           },
         },
         "PATCH",
@@ -206,7 +208,7 @@ function KitchenForm({ mode, record, d, base, close, refresh }) {
     if (mode === "Crear plato")
       await write(base + "/platos", {
         ...v,
-        precioAdicionalCentavos: Math.round(Number(v.precio) * 100),
+        precioAdicionalCentavos: centavosDesdeUSD(v.precio),
         ingredientes: clean(items),
       });
     if (mode === "Asignar ingrediente")
@@ -290,6 +292,7 @@ function KitchenForm({ mode, record, d, base, close, refresh }) {
             />
           </>
         )}
+        {mode === "Crear ingrediente" && <><Field name="nombre" title="Nombre del ingrediente" maxLength={150} required/><Field name="unidad_base" title="Unidad base" options={[{id:"G",nombre:"Gramos"},{id:"ML",nombre:"Mililitros"},{id:"UNIDAD",nombre:"Unidades"}]} required/></>}
         {mode === "Editar ingrediente" && (
           <>
             <Field
@@ -464,9 +467,9 @@ function KitchenForm({ mode, record, d, base, close, refresh }) {
             heads={["Ingrediente", "Necesario", "Disponible", "Faltante"]}
             rows={plan.ingredientes.map((i) => [
               i.nombre,
-              i.necesario + " " + i.unidad,
-              i.stock,
-              i.faltante,
+              cantidadMedida(i.necesario,i.unidad),
+              cantidadMedida(i.stock,i.unidad),
+              cantidadMedida(i.faltante,i.unidad),
             ])}
           />
         </>
@@ -529,6 +532,7 @@ export default function Kitchen({
             Registrar compra
           </button>
         )}
+        {selected === "Ingredientes" && admin && <button onClick={()=>start("Crear ingrediente")}>Crear ingrediente</button>}
         {selected === "Proveedores" && admin && (
           <button onClick={() => start("Crear proveedor")}>
             Crear proveedor
@@ -572,8 +576,8 @@ export default function Kitchen({
           ]}
           rows={filter(d.ingredientes).map((i) => [
             i.nombre,
-            i.stock + " " + i.unidad,
-            i.costoUnitario,
+            cantidadMedida(i.stock,i.unidad),
+            dineroUSD(i.costoUnitario),
             d.proveedores
               ?.filter((p) => p.insumos.includes(String(i.id)))
               .map((p) => p.nombre)
@@ -638,7 +642,7 @@ export default function Kitchen({
               f.numero,
               f.proveedor,
               f.fecha,
-              f.total,
+              dineroUSD(f.total),
               <button onClick={() => start("Comprobante", f)}>
                 Ver compra
               </button>,
@@ -653,7 +657,7 @@ export default function Kitchen({
             r.paquete,
             r.capacidad ?? "Pendiente",
             r.ingredientes
-              .map((i) => i.nombre + " · " + i.cantidad + " " + i.unidad)
+              .map((i) => i.nombre + " · " + cantidadMedida(i.cantidad,i.unidad))
               .join(", "),
             <div className="va-actions">
               {can("recetas") && (
@@ -696,9 +700,9 @@ export default function Kitchen({
           ]}
           rows={filter(d.estadisticas).map((r) => [
             r.nombre,
-            r.costoPromedio,
-            r.precioVentaPromedio,
-            r.ganancia,
+            dineroUSD(r.costoPromedio),
+            dineroUSD(r.precioVentaPromedio),
+            dineroUSD(r.ganancia),
           ])}
         />
       )}
@@ -708,15 +712,15 @@ export default function Kitchen({
             {record.proveedor} · {record.fecha}
           </p>
           <Table
-            heads={["Ingrediente", "Cantidad", "Unidad", "Subtotal"]}
+            heads={["Ingrediente", "Cantidad", "Presentación", "Costo por presentación", "Subtotal"]}
             rows={record.lineas.map((l) => [
               l.nombre,
-              l.cantidadCompra ?? l.cantidad,
-              l.unidadCompra ?? l.unidad,
-              l.subtotal,
+              cantidadMedida(l.cantidadCompra ?? l.cantidad,l.unidadCompra ?? l.unidad),
+              l.unidadCompra==="PACA"?"Paca de "+cantidadMedida(l.contenido,l.unidad):l.unidadCompra ?? l.unidad,
+              dineroUSD(l.precioCompra ?? l.precioUnitario), dineroUSD(l.subtotal),
             ])}
           />
-          <strong>Total USD {record.total}</strong>
+          <strong>Total {dineroUSD(record.total)}</strong>
         </Modal>
       ) : (
         mode && (

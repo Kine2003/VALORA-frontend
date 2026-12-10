@@ -1,3 +1,4 @@
+import {centavosDesdeUSD} from "../../js/modelos/formato.js";
 import { useState } from "react";
 import {
   Action,
@@ -62,7 +63,7 @@ export default function Catalog({ data, refresh }) {
                   ...v,
                   id: edit?.id || crypto.randomUUID(),
                   ordenInicio: Number(v.ordenInicio),
-                  precioCentavos: Math.round(Number(v.precio) * 100),
+                  precioCentavos: centavosDesdeUSD(v.precio),
                   minPersonas: Number(v.minPersonas),
                   maxPersonas: Number(v.maxPersonas),
                   activo: v.activo === "1",

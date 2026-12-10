@@ -1,3 +1,4 @@
+import {dineroUSD,cantidadMedida,centavosDesdeUSD} from "../../js/modelos/formato.js";
 import { useState } from "react";
 import {
   eliminarRegistro,
@@ -17,6 +18,15 @@ import {
   write,
 } from "./ui.jsx";
 
+const financial = new Set(["costo_unitario","precio_unitario_base","precio_referencia_base","importe_compra"]);
+function cell(c,row) {
+ const v=row[c.nombre];
+ if(v==null)return "—";
+ if(c.nombre.endsWith("_centavos"))return dineroUSD(Number(v)/100);
+ if(financial.has(c.nombre))return dineroUSD(v);
+ if(/numeric|decimal|real|double/.test(c.tipo))return cantidadMedida(v,row.unidad_base||row.unidad||"");
+ return String(v);
+}
 function RecordForm({ table, row, close, done }) {
   const fields = table.campos.filter(
     (c) =>
@@ -31,7 +41,7 @@ function RecordForm({ table, row, close, done }) {
       <Form
         onSave={async (vals) => {
           const data = valoresFormulario(
-            fields.map((c) => ({ c, input: { value: vals[c.nombre] } })),
+            fields.map((c) => ({ c, input: { value: c.nombre.endsWith("_centavos") && vals[c.nombre]!=="" ? String(centavosDesdeUSD(vals[c.nombre])) : vals[c.nombre] } })),
             !row,
           );
           await guardarRegistro(table, row, data);
@@ -48,17 +58,19 @@ function RecordForm({ table, row, close, done }) {
                 ? "number"
                 : "text";
           let v = row?.[c.nombre] ?? "";
+          if(c.nombre.endsWith("_centavos") && v!=="") v=(Number(v)/100).toFixed(2);
           if (type.includes("date"))
             v = String(v).slice(0, type === "date" ? 10 : 16);
           return (
             <Field
               key={c.nombre}
               name={c.nombre}
+              title={c.nombre.endsWith("_centavos")?label(c.nombre.replace("_centavos",""))+" (USD)":label(c.nombre)}
               value={v}
               type={type}
               required={c.requerido}
               maxLength={c.longitud ?? undefined}
-              step={type === "number" ? "any" : undefined}
+              step={c.nombre.endsWith("_centavos")?"0.01":type === "number" ? "any" : undefined}
               options={
                 c.referencia || c.opciones?.length ? c.opciones : undefined
               }
@@ -103,9 +115,9 @@ export function Records({ table, revision, refresh }) {
         {({ filas, total, tamano }) => (
           <>
             <Table
-              heads={[...table.campos.map((c) => label(c.nombre)), "Acciones"]}
+              heads={[...table.campos.map((c) => c.nombre.endsWith("_centavos")? label(c.nombre.replace("_centavos",""))+" (USD)":label(c.nombre)), "Acciones"]}
               rows={filas.map((row) => [
-                ...table.campos.map((c) => String(row[c.nombre] ?? "—")),
+                ...table.campos.map((c) => cell(c,row)),
                 <div className="va-actions">
                   {table.editar &&
                     (table.nombre !== "factura" ||
