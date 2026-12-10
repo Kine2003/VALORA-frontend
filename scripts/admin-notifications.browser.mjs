@@ -167,6 +167,24 @@ try {
     card: "rgb(255, 253, 247)",
   });
 
+  const darkThemeSummaryColors = await page
+    .locator(".va-notice summary")
+    .first()
+    .evaluate((summary) => {
+      document.documentElement.dataset.theme = "dark";
+      summary.parentElement.open = true;
+      return [
+        getComputedStyle(summary).color,
+        getComputedStyle(summary.querySelector("small")).color,
+        getComputedStyle(summary.querySelector("strong")).color,
+      ];
+    });
+  assert.deepEqual(darkThemeSummaryColors, [
+    "rgb(32, 44, 37)",
+    "rgb(32, 44, 37)",
+    "rgb(32, 44, 37)",
+  ]);
+
   const response = page.waitForResponse((result) =>
     result.url().endsWith("/api/v1/admin/avisos/leidos"),
   );

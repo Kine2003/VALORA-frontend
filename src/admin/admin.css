@@ -630,6 +630,9 @@
 .va-notice details {
   flex: 1;
 }
+.va-panel .va-notice details[open] > summary {
+  color: #202c25;
+}
 .va-notice summary {
   cursor: pointer;
 }
