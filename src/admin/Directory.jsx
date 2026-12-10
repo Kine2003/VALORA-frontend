@@ -19,15 +19,61 @@ import {
 } from "./ui.jsx";
 
 const financial = new Set(["costo_unitario","precio_unitario_base","precio_referencia_base","importe_compra"]);
+const yesNo = new Set([
+  "activo",
+  "bloqueado",
+  "correo_verificado",
+  "mostrar_inicio",
+  "requiere_vencimiento",
+  "verificado",
+]);
+const singularNames = {
+  cliente: "cliente",
+  compra: "compra",
+  composicion_opcion: "ingrediente de receta",
+  contrato: "contrato",
+  detalle_compra: "detalle de compra",
+  detalle_solicitud: "detalle de pedido",
+  extra_solicitud: "adicional de pedido",
+  factura: "factura",
+  insumo: "ingrediente",
+  opcion_paquete: "plato",
+  paquete: "paquete",
+  recepcion_compra: "recepción de compra",
+  proveedor: "proveedor",
+  proveedor_insumo: "ingrediente de proveedor",
+  rol: "rol",
+  servicio: "tipo de servicio",
+  solicitud: "pedido",
+  tipo_comida: "jornada de comida",
+  usuario: "cuenta",
+  usuario_rol: "permiso de cuenta",
+};
+function entityName(name) {
+  return singularNames[name] || label(name).toLocaleLowerCase("es");
+}
 function cell(c,row) {
  const v=row[c.nombre];
  if(v==null)return "—";
+ if(yesNo.has(c.nombre))return Number(v)?"Sí":"No";
+ if(c.nombre==="estado"||c.nombre.startsWith("estado_"))return label(v);
+ if(c.tipo==="date"){
+  const [year,month,day]=String(v).slice(0,10).split("-");
+  return year&&month&&day?`${day}/${month}/${year}`:String(v);
+ }
+ if(c.tipo.includes("timestamp")){
+  const date=new Date(v);
+  return Number.isNaN(date.getTime())?String(v):new Intl.DateTimeFormat("es-EC",{
+   dateStyle:"medium",timeStyle:"short",timeZone:"America/Guayaquil",
+  }).format(date);
+ }
  if(c.nombre.endsWith("_centavos"))return dineroUSD(Number(v)/100);
  if(financial.has(c.nombre))return dineroUSD(v);
  if(/numeric|decimal|real|double/.test(c.tipo))return cantidadMedida(v,row.unidad_base||row.unidad||"");
  return String(v);
 }
 function RecordForm({ table, row, close, done }) {
+  const entity = entityName(table.nombre);
   const fields = table.campos.filter(
     (c) =>
       c.editable !== false &&
@@ -35,10 +81,11 @@ function RecordForm({ table, row, close, done }) {
   );
   return (
     <Modal
-      title={(row ? "Editar · " : "Crear · ") + label(table.nombre)}
+      title={(row ? "Editar " : "Añadir ") + entity}
       onClose={close}
     >
       <Form
+        submit={row ? "Guardar cambios" : "Añadir " + entity}
         onSave={async (vals) => {
           const data = valoresFormulario(
             fields.map((c) => ({ c, input: { value: c.nombre.endsWith("_centavos") && vals[c.nombre]!=="" ? String(centavosDesdeUSD(vals[c.nombre])) : vals[c.nombre] } })),
@@ -107,7 +154,7 @@ export function Records({ table, revision, refresh }) {
         />
         {table.crear && (
           <button className="primary" onClick={() => setEdit(null)}>
-            Crear registro
+            Añadir {entityName(table.nombre)}
           </button>
         )}
       </div>
@@ -126,14 +173,18 @@ export function Records({ table, revision, refresh }) {
                     )}
                   {table.eliminar && (
                     <Action
-                      confirm="¿Confirmas la baja de este registro?"
+                      confirm={
+                        "¿Deseas dar de baja " +
+                        (row.nombre || row.razon_social || "este elemento") +
+                        "?"
+                      }
                       onClick={async () => {
                         await eliminarRegistro(table, row);
                         if (filas.length === 1 && page > 1) setPage(page - 1);
                         refresh();
                       }}
                     >
-                      Eliminar
+                      Dar de baja
                     </Action>
                   )}
                   {table.nombre === "sesion_usuario" && !row.revocada_en && (
@@ -194,7 +245,7 @@ export default function Directory({ meta, revision, refresh }) {
     <>
       <div className="va-tools">
         <label>
-          Lista de trabajo
+          ¿Qué quieres administrar?
           <select value={table.nombre} onChange={(e) => set(e.target.value)}>
             {meta.secciones.map((s) => (
               <optgroup key={s.id} label={s.nombre}>
@@ -208,7 +259,9 @@ export default function Directory({ meta, revision, refresh }) {
           </select>
         </label>
         {meta.rolesDisponibles?.length > 0 && (
-          <button onClick={() => create(true)}>Crear cuenta de acceso</button>
+          <button className="primary" onClick={() => create(true)}>
+            Crear cuenta de acceso
+          </button>
         )}
       </div>
       <Records
@@ -227,11 +280,11 @@ export default function Directory({ meta, revision, refresh }) {
               refresh();
             }}
           >
-            <Field name="nombre" required />
+            <Field name="nombre" title="Nombre completo" required />
             <Field name="correo" title="Correo o usuario" required />
             <Field
               name="password"
-              title="Contraseña"
+              title="Contraseña inicial"
               type="password"
               minLength={8}
               maxLength={128}
@@ -239,6 +292,7 @@ export default function Directory({ meta, revision, refresh }) {
             />
             <Field
               name="rol"
+              title="Cargo o permiso"
               required
               options={meta.rolesDisponibles.map((r) => ({
                 id: r.codigo,

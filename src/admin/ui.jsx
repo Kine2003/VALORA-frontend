@@ -12,28 +12,68 @@ export const money = (c) =>
         currency: "USD",
       }).format(Number(c || 0) / 100);
 const names = {
+  id: "Número",
   id_proveedor: "Proveedor",
   id_insumo: "Ingrediente",
+  id_usuario: "Cuenta",
+  id_rol: "Rol",
+  id_cliente: "Cliente",
+  id_servicio: "Servicio",
+  id_paquete: "Paquete",
+  id_solicitud: "Pedido",
+  id_compra: "Compra",
+  id_factura: "Factura",
+  id_tipo_comida: "Jornada",
   razon_social: "Nombre del proveedor",
+  identificacion: "RUC o identificación",
+  codigo: "Código",
+  codigo_lote: "Código del lote",
+  fecha_vencimiento: "Vence el",
+  fecha_creacion: "Fecha de registro",
+  creado_en: "Creado el",
+  actualizado_en: "Actualizado el",
+  ultimo_acceso: "Último acceso",
+  revocada_en: "Cerrada el",
+  correo_verificado: "Correo verificado",
+  costo_unitario: "Costo por unidad",
+  precio_unitario_base: "Precio de compra por unidad",
+  precio_base: "Precio base",
   insumo: "Ingredientes",
   proveedor: "Proveedores",
   proveedor_insumo: "Ingredientes por proveedor",
   lote_insumo: "Lotes",
   kardex: "Movimientos de inventario",
+  servicio: "Tipos de servicio",
+  servicio_incluye: "Servicios incluidos",
+  paquete: "Paquetes de menú",
+  paquete_incluye: "Elementos del paquete",
+  tipo_comida: "Jornadas de comida",
+  paquete_tipo_comida: "Jornadas por paquete",
+  contrato: "Contratos",
+  solicitud: "Pedidos",
+  servicio_contratado: "Servicios de cada pedido",
+  servicio_dia: "Jornadas de servicio",
+  extra_solicitud: "Adicionales de pedido",
+  compra: "Compras",
+  recepcion_compra: "Recepciones de compra",
+  detalle_factura: "Detalle de factura",
   opcion_paquete: "Platos del menú",
   composicion_opcion: "Ingredientes por plato",
   usuario: "Cuentas",
   usuario_rol: "Permisos de cuentas",
   rol: "Roles",
   cliente: "Clientes",
+  verificado: "Verificado",
+  detalle_compra: "Detalle de compra",
   detalle_solicitud: "Detalle del pedido",
-  precio_adicional_centavos: "Precio adicional en centavos",
+  precio_adicional: "Precio adicional",
   estado_pago: "Pago",
   precio_referencia_base: "Precio por unidad",
   requiere_vencimiento: "Requiere vencimiento",
   stock_minimo: "Existencia mínima",
   bloqueado: "Bloqueado",
-  activo: "Activo",
+  activo: "Disponible",
+  mostrar_inicio: "Mostrar en la página principal",
   sesion_usuario: "Sesiones",
   factura: "Facturas manuales",
 };
@@ -191,7 +231,11 @@ export function Action({ children, onClick, confirm: question }) {
     </>
   );
 }
-export function Table({ heads, rows }) {
+export function Table({
+  heads,
+  rows,
+  empty = "No hay elementos para mostrar. Cuando se registren, aparecerán aquí.",
+}) {
   return rows.length ? (
     <div className="va-scroll">
       <table>
@@ -216,7 +260,7 @@ export function Table({ heads, rows }) {
       </table>
     </div>
   ) : (
-    <p className="va-empty">Todavía no hay registros para esta consulta.</p>
+    <p className="va-empty">{empty}</p>
   );
 }
 export function Pager({ page, setPage, total, size }) {

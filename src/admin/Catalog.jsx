@@ -10,13 +10,25 @@ import {
   useData,
   write,
 } from "./ui.jsx";
+const packageImages = [
+  { id: "assets/catering-hero.jpg", nombre: "Mesa de catering" },
+  { id: "assets/catering-hero-small.jpg", nombre: "Detalle del servicio" },
+];
 export default function Catalog({ data, refresh }) {
   const [edit, set] = useState(undefined),
     [q, search] = useState("");
   const services = useData("servicios");
   const offer = edit?.ofertas?.[0];
+  const imageOptions =
+    edit?.imagen && !packageImages.some((image) => image.id === edit.imagen)
+      ? [...packageImages, { id: edit.imagen, nombre: "Imagen actual" }]
+      : packageImages;
   return (
     <>
+      <p className="va-help">
+        Activa los paquetes que ofreces y elige cuáles aparecen en la página
+        principal.
+      </p>
       <div className="va-tools">
         <input
           aria-label="Buscar paquete"
@@ -25,11 +37,12 @@ export default function Catalog({ data, refresh }) {
           onChange={(e) => search(e.target.value)}
         />
         <button className="primary" onClick={() => set(null)}>
-          Crear paquete
+          Añadir paquete
         </button>
       </div>
       <Table
         heads={["Paquete", "Precio por persona", "Disponibilidad", "Acciones"]}
+        empty="No hay paquetes que coincidan. Prueba otra búsqueda o añade un paquete."
         rows={data.productos
           .filter((p) => p.nombre.toLowerCase().includes(q.toLowerCase()))
           .map((p) => [
@@ -45,14 +58,14 @@ export default function Catalog({ data, refresh }) {
                   refresh();
                 }}
               >
-                Retirar
+                Quitar del menú
               </Action>
             </div>,
           ])}
       />
       {edit !== undefined && (
         <Modal
-          title={edit ? "Editar paquete" : "Crear paquete"}
+          title={edit ? "Editar paquete" : "Añadir paquete"}
           onClose={() => set(undefined)}
         >
           <Form
@@ -75,17 +88,23 @@ export default function Catalog({ data, refresh }) {
               refresh();
             }}
           >
-            <Field name="nombre" value={edit?.nombre} required minLength={3} />
+            <Field
+              name="nombre"
+              title="Nombre del paquete"
+              value={edit?.nombre}
+              required
+              minLength={3}
+            />
             <Field
               name="descripcion"
-              title="Descripción"
+              title="Descripción para tus clientes"
               value={edit?.descripcion}
               required
               minLength={10}
             />
             <Field
               name="servicioId"
-              title="Servicio"
+              title="Tipo de servicio"
               options={Object.entries(services.data?.servicios || {}).map(
                 ([id, s]) => ({ id, nombre: s.nombre }),
               )}
@@ -94,19 +113,24 @@ export default function Catalog({ data, refresh }) {
             />
             <Field
               name="etiqueta"
+              title="Etiqueta que verán tus clientes"
               value={edit?.etiqueta || "Menú del día"}
               required
             />
             <Field
               name="imagen"
               title="Imagen del paquete"
-              value={edit?.imagen || "assets/catering-hero.jpg"}
+              options={imageOptions}
+              value={edit?.imagen || packageImages[0].id}
               required
             />
             <Field
               name="imagenAlt"
-              title="Descripción de la imagen"
-              value={edit?.imagenAlt || "Catering empresarial de Válora"}
+              title="Descripción de la imagen para lectores de pantalla"
+              value={
+                edit?.imagenAlt ||
+                "Mesa de catering preparada para un servicio de Válora"
+              }
               required
             />
             <Field
@@ -139,7 +163,7 @@ export default function Catalog({ data, refresh }) {
             />
             <Field
               name="ordenInicio"
-              title="Posición en portada"
+              title="Orden en la página principal"
               type="number"
               min="0"
               value={edit?.ordenInicio ?? 100}
@@ -148,7 +172,11 @@ export default function Catalog({ data, refresh }) {
               <Field
                 key={k}
                 name={k}
-                title={k === "activo" ? "Disponible" : "Mostrar en portada"}
+                title={
+                  k === "activo"
+                    ? "Disponible para clientes"
+                    : "Mostrar en la página principal"
+                }
                 options={[
                   { id: "1", nombre: "Sí" },
                   { id: "0", nombre: "No" },

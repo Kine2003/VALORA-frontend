@@ -6,6 +6,16 @@ const options = {
   ML: ["ML", "L"],
   UNIDAD: ["UNIDAD", "DOCENA"],
 };
+const unitNames = {
+  G: "Gramos",
+  KG: "Kilogramos",
+  LB: "Libras",
+  ML: "Mililitros",
+  L: "Litros",
+  UNIDAD: "Unidades",
+  DOCENA: "Docena",
+  PACA: "Paquete",
+};
 function Items({ items, set, ingredients, purchase = false }) {
   const change = (i, newValues) =>
     set(items.map((v, j) => (i === j ? { ...v, ...newValues } : v)));
@@ -43,7 +53,7 @@ function Items({ items, set, ingredients, purchase = false }) {
               </select>
             </label>
             <label>
-              Unidad
+              Presentación
               <select
                 value={v.unidad || ingredient?.unidad || ""}
                 onChange={(e) => change(i, { unidad: e.target.value })}
@@ -52,13 +62,15 @@ function Items({ items, set, ingredients, purchase = false }) {
                   ...(options[ingredient?.unidad] || []),
                   ...(purchase ? ["PACA"] : []),
                 ].map((o) => (
-                  <option key={o}>{o}</option>
+                  <option key={o} value={o}>
+                    {unitNames[o] || o}
+                  </option>
                 ))}
               </select>
             </label>
             {v.unidad === "PACA" && (
               <label>
-                Contenido en {ingredient?.unidad}
+                Contenido por paquete ({unitNames[ingredient?.unidad] || ingredient?.unidad})
                 <input
                   type="number"
                   step="any"
@@ -81,7 +93,7 @@ function Items({ items, set, ingredients, purchase = false }) {
             {purchase && (
               <>
                 <label>
-                  Precio por presentación (USD)
+                  Precio por esta presentación (USD)
                   <input
                     required
                     type="number"
@@ -148,6 +160,34 @@ function KitchenForm({ mode, record, d, base, close, refresh }) {
       nombre: [r.nombre, r.paquete, r.tipoComida].filter(Boolean).join(" · "),
     }));
   const [planRows, setPlanRows] = useState([{ key: crypto.randomUUID() }]);
+  const formTitle = {
+    "Crear proveedor": "Añadir proveedor",
+    "Editar proveedor": "Editar proveedor",
+    "Crear ingrediente": "Añadir ingrediente",
+    "Editar ingrediente": "Editar ingrediente",
+    "Editar precio del plato": "Cambiar precio del plato",
+    "Ajustar existencias": "Corregir existencias",
+    "Crear plato": "Añadir plato al menú",
+    "Asignar ingrediente": "Añadir ingrediente al proveedor",
+    "Registrar compra": "Registrar una compra",
+    "Editar receta": "Editar ingredientes del plato",
+    "Registrar producción": "Registrar producción",
+    "Calcular capacidad": "Revisar ingredientes necesarios",
+  }[mode] || mode;
+  const submitLabel = {
+    "Crear proveedor": "Añadir proveedor",
+    "Editar proveedor": "Guardar cambios",
+    "Crear ingrediente": "Añadir ingrediente",
+    "Editar ingrediente": "Guardar cambios",
+    "Editar precio del plato": "Guardar precio",
+    "Ajustar existencias": "Guardar movimiento",
+    "Crear plato": "Añadir plato",
+    "Asignar ingrediente": "Asignar ingrediente",
+    "Registrar compra": "Guardar compra",
+    "Editar receta": "Guardar receta",
+    "Registrar producción": "Registrar producción",
+    "Calcular capacidad": "Revisar disponibilidad",
+  }[mode] || mode;
   const save = async (v) => {
     if (mode === "Crear proveedor" || mode === "Editar proveedor")
       await write(
@@ -237,8 +277,8 @@ function KitchenForm({ mode, record, d, base, close, refresh }) {
     refresh();
   };
   return (
-    <Modal title={mode} onClose={close}>
-      <Form onSave={save} submit={mode}>
+    <Modal title={formTitle} onClose={close}>
+      <Form onSave={save} submit={submitLabel}>
         {["Crear proveedor", "Editar proveedor"].includes(mode) && (
           <>
             {[
@@ -253,6 +293,7 @@ function KitchenForm({ mode, record, d, base, close, refresh }) {
                 key={k}
                 name={k}
                 value={record?.[k]}
+                title={k === "identificacion" ? "RUC o identificación" : undefined}
                 required={["identificacion", "nombre"].includes(k)}
               />
             ))}
@@ -497,8 +538,17 @@ export default function Kitchen({
   const tabs =
     group === "inventario"
       ? ["Ingredientes", ...(d.proveedores ? ["Proveedores", "Compras"] : [])]
-      : ["Platos", ...(d.estadisticas ? ["Rentabilidad"] : [])];
+      : ["Platos del menú", ...(d.estadisticas ? ["Costos y ganancias"] : [])];
   const selected = tabs.includes(tab) ? tab : tabs[0];
+  const recipesTab = selected === "Platos del menú";
+  const marginTab = selected === "Costos y ganancias";
+  const guidance = {
+    Ingredientes: "Revisa las existencias y el costo de cada ingrediente.",
+    Proveedores: "Mantén al día los contactos y los ingredientes de cada proveedor.",
+    Compras: "Consulta las compras recibidas y sus comprobantes.",
+    "Platos del menú": "Actualiza los ingredientes y precios que se ofrecen a tus clientes.",
+    "Costos y ganancias": "Consulta costos y ganancias calculados con los pedidos registrados.",
+  }[selected];
   const filter = (rows) =>
     rows.filter((r) =>
       r.nombre.toLocaleLowerCase().includes(q.toLocaleLowerCase()),
@@ -529,13 +579,13 @@ export default function Kitchen({
         />
         {group === "inventario" && can("compras") && (
           <button className="primary" onClick={() => start("Registrar compra")}>
-            Registrar compra
+            Nueva compra
           </button>
         )}
-        {selected === "Ingredientes" && admin && <button onClick={()=>start("Crear ingrediente")}>Crear ingrediente</button>}
+        {selected === "Ingredientes" && admin && <button className="primary" onClick={()=>start("Crear ingrediente")}>Añadir ingrediente</button>}
         {selected === "Proveedores" && admin && (
-          <button onClick={() => start("Crear proveedor")}>
-            Crear proveedor
+          <button className="primary" onClick={() => start("Crear proveedor")}>
+            Añadir proveedor
           </button>
         )}
         {group === "cocina" &&
@@ -556,15 +606,16 @@ export default function Kitchen({
                 >
                   {
                     [
-                      "Crear plato",
+                      "Añadir plato",
                       "Registrar producción",
-                      "Calcular capacidad",
+                      "Revisar disponibilidad",
                     ][i]
                   }
                 </button>
               ),
           )}
       </div>
+      <p className="va-help">{guidance}</p>
       {selected === "Ingredientes" && (
         <Table
           heads={[
@@ -574,6 +625,7 @@ export default function Kitchen({
             "Proveedor",
             "",
           ]}
+          empty="Aún no hay ingredientes. Añade uno para empezar a registrar existencias."
           rows={filter(d.ingredientes).map((i) => [
             i.nombre,
             cantidadMedida(i.stock,i.unidad),
@@ -585,7 +637,7 @@ export default function Kitchen({
             <div className="va-actions">
               {can("compras") && (
                 <button onClick={() => start("Ajustar existencias", i)}>
-                  Ajustar
+                  Corregir existencias
                 </button>
               )}
               {admin && (
@@ -600,6 +652,7 @@ export default function Kitchen({
       {selected === "Proveedores" && (
         <Table
           heads={["Proveedor", "Contacto", "Ingredientes", ""]}
+          empty="Aún no hay proveedores registrados."
           rows={filter(d.proveedores).map((p) => [
             p.nombre,
             p.telefono || p.correo,
@@ -636,6 +689,7 @@ export default function Kitchen({
       {selected === "Compras" && (
         <Table
           heads={["Comprobante", "Proveedor", "Fecha", "Total (USD)", ""]}
+          empty="Todavía no hay compras registradas."
           rows={(d.facturasCompra || [])
             .filter((f) => f.proveedor.toLowerCase().includes(q.toLowerCase()))
             .map((f) => [
@@ -649,9 +703,10 @@ export default function Kitchen({
             ])}
         />
       )}
-      {selected === "Platos" && (
+      {recipesTab && (
         <Table
           heads={["Plato", "Paquete", "Porciones disponibles", "Receta", ""]}
+          empty="Aún no hay platos. Añade un plato y define sus ingredientes."
           rows={filter(d.recetas).map((r) => [
             r.nombre,
             r.paquete,
@@ -662,16 +717,16 @@ export default function Kitchen({
             <div className="va-actions">
               {can("recetas") && (
                 <button onClick={() => start("Editar receta", r)}>
-                  Editar receta
+                  Cambiar ingredientes
                 </button>
               )}
               {admin && (
                 <>
                   <button onClick={() => start("Editar precio del plato", r)}>
-                    Editar precio
+                    Cambiar precio
                   </button>
                   <Action
-                    confirm={"¿Retirar " + r.nombre + " del menú?"}
+                    confirm={"¿Quieres quitar " + r.nombre + " del menú?"}
                     onClick={async () => {
                       await write(
                         "admin/tablas/opcion_paquete/" +
@@ -690,14 +745,15 @@ export default function Kitchen({
           ])}
         />
       )}
-      {selected === "Rentabilidad" && (
+      {marginTab && (
         <Table
           heads={[
             "Plato",
             "Costo promedio",
-            "Venta promedio",
+            "Precio promedio",
             "Ganancia por porción",
           ]}
+          empty="Aún no hay datos de ventas suficientes para calcular rentabilidad."
           rows={filter(d.estadisticas).map((r) => [
             r.nombre,
             dineroUSD(r.costoPromedio),

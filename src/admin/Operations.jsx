@@ -218,6 +218,7 @@ export function Orders({
       </div>
       <Table
         heads={["Evento", "Cliente", "Fecha", "Estado", "Pago", "Total", ""]}
+        empty="No se encontraron pedidos con esos filtros."
         rows={rows
           .filter(
             (r) =>
@@ -253,6 +254,7 @@ export function Orders({
 export function Notices({ data, refresh }) {
   const [target, setTarget] = useState(null),
     [type, setType] = useState("");
+  const visible = data.avisos.filter((a) => !type || a.tipo === type);
   return (
     <>
       <div className="va-tools">
@@ -268,9 +270,7 @@ export function Notices({ data, refresh }) {
           </select>
         </label>
       </div>
-      {data.avisos
-        .filter((a) => !type || a.tipo === type)
-        .map((a) => (
+      {visible.map((a) => (
           <article className="va-notice" key={a.id}>
             <details>
               <summary>
@@ -316,6 +316,9 @@ export function Notices({ data, refresh }) {
             )}
           </article>
         ))}
+      {!visible.length && (
+        <p className="va-empty">No hay avisos que coincidan con el filtro.</p>
+      )}
       {target?.order ? (
         <Order
           order={target.order}
@@ -353,6 +356,7 @@ export function Bills({ revision, refresh, admin }) {
               "Estado",
               "Acciones",
             ]}
+            empty="Todavía no hay facturas para mostrar."
             rows={data.filas.map((f) => [
               f.numero,
               f.cliente,

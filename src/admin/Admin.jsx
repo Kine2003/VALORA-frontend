@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { esEquipo } from "../../js/modelos/sesion.js";
 import {
   Action,
@@ -15,16 +15,64 @@ import Catalog from "./Catalog.jsx";
 import { Bills, Notices, Orders } from "./Operations.jsx";
 import "./admin.css";
 const navigation = {
-  resumen: ["Mi jornada", "☀"],
-  pedidos: ["Pedidos y cotizaciones", "▤"],
-  inventario: ["Inventario y compras", "▦"],
-  cocina: ["Cocina y recetas", "◈"],
-  catalogo: ["Paquetes de catering", "◇"],
-  personas: ["Clientes y cuentas", "◎"],
-  finanzas: ["Facturación", "▧"],
-  notificaciones: ["Notificaciones", "◌"],
-  registros: ["Administrar registros", "▥"],
+  resumen: {
+    title: "Inicio",
+    group: "Tu jornada",
+    description: "Revisa lo importante y continúa con tus tareas.",
+  },
+  pedidos: {
+    title: "Pedidos",
+    group: "Tu jornada",
+    description: "Revisa solicitudes, fechas y pagos de tus clientes.",
+  },
+  inventario: {
+    title: "Ingredientes",
+    group: "Menú y cocina",
+    description: "Consulta existencias, compras y proveedores.",
+  },
+  cocina: {
+    title: "Platos y recetas",
+    group: "Menú y cocina",
+    description: "Organiza los platos, sus ingredientes y la producción.",
+  },
+  catalogo: {
+    title: "Menú y paquetes",
+    group: "Menú y cocina",
+    description: "Elige qué opciones están disponibles para tus clientes.",
+  },
+  personas: {
+    title: "Clientes",
+    group: "Personas",
+    description: "Consulta la información y actividad de tus clientes.",
+  },
+  finanzas: {
+    title: "Facturación",
+    group: "Administración",
+    description: "Consulta y administra las facturas de los pedidos.",
+  },
+  notificaciones: {
+    title: "Avisos",
+    group: "Administración",
+    description: "Atiende novedades y cambios que necesitan revisión.",
+  },
+  registros: {
+    title: "Listas y cuentas",
+    group: "Administración",
+    description: "Administra las listas y accesos del negocio.",
+  },
 };
+const navigationGroups = [
+  { title: "Tu jornada", sections: ["resumen", "pedidos"] },
+  {
+    title: "Menú y cocina",
+    sections: ["catalogo", "inventario", "cocina"],
+  },
+  { title: "Personas", sections: ["personas"] },
+  {
+    title: "Administración",
+    sections: ["finanzas", "notificaciones", "registros"],
+  },
+];
 const urls = {
   resumen: "admin/resumen",
   pedidos: "admin/solicitudes",
@@ -35,20 +83,61 @@ const urls = {
   notificaciones: "admin/avisos",
 };
 function Stats({ stats }) {
+  const metrics = [
+    ["Pedidos recibidos", stats.pedidos ?? 0, "En todas las etapas"],
+    ["Por revisar", stats.nuevas ?? 0, "Esperan una respuesta"],
+    ["Próximos servicios", stats.proximos ?? 0, "Fechas por atender"],
+    [
+      "Ingresos confirmados",
+      money(stats.ingresoConfirmadoCentavos),
+      "Pedidos confirmados",
+    ],
+  ];
   return (
     <div className="va-stats">
-      {[
-        ["Pedidos", stats.pedidos],
-        ["Por revisar", stats.nuevas],
-        ["Próximos eventos", stats.proximos],
-        ["Importe confirmado", money(stats.ingresoConfirmadoCentavos)],
-      ].map(([k, n]) => (
-        <div key={k}>
-          <span>{k}</span>
-          <strong>{n ?? 0}</strong>
+      {metrics.map(([title, value, detail], i) => (
+        <div className={"va-stat va-stat-" + i} key={title}>
+          <span>{title}</span>
+          <strong>{value}</strong>
+          <small>{detail}</small>
         </div>
       ))}
     </div>
+  );
+}
+function QuickTasks({ sections, go }) {
+  const priority = ["pedidos", "catalogo", "inventario", "cocina", "notificaciones"];
+  const tasks = priority
+    .filter((id) => sections.includes(id))
+    .slice(0, 3);
+  if (!tasks.length) return null;
+  return (
+    <section className="va-quick-tasks" aria-labelledby="va-quick-title">
+      <div className="va-section-title">
+        <div>
+          <p className="va-eyebrow">Accesos directos</p>
+          <h2 id="va-quick-title">¿Qué necesitas hacer?</h2>
+        </div>
+      </div>
+      <div className="va-task-grid">
+        {tasks.map((id) => (
+          <button
+            className="va-task-card"
+            key={id}
+            onClick={() => go(id)}
+          >
+            <span className="va-task-dot" aria-hidden="true" />
+            <span className="va-task-copy">
+              <strong>{navigation[id].title}</strong>
+              <small>{navigation[id].description}</small>
+            </span>
+            <span className="va-task-arrow" aria-hidden="true">
+              →
+            </span>
+          </button>
+        ))}
+      </div>
+    </section>
   );
 }
 function Customers({ data }) {
@@ -66,6 +155,7 @@ function Customers({ data }) {
       </div>
       <Table
         heads={["Nombre", "Empresa", "Correo", "Teléfono", "Solicitudes"]}
+        empty="No se encontraron clientes con esos datos de búsqueda."
         rows={data.clientes
           .filter((c) =>
             [c.nombre, c.correo]
@@ -110,6 +200,7 @@ function TeamDay({ data, refresh, canEdit }) {
               "Menú",
               "Acciones",
             ]}
+            empty="No hay servicios para mostrar hoy."
             rows={data.trabajo.solicitudes.map((o) => [
               "#" + o.id,
               o.fechaEvento,
@@ -128,6 +219,7 @@ function TeamDay({ data, refresh, canEdit }) {
           <h3>Entregas</h3>
           <Table
             heads={["Servicio", "Destino", "Fecha", "Acciones"]}
+            empty="No hay entregas pendientes."
             rows={data.entregas.solicitudes.map((o) => [
               "#" + o.id,
               o.direccion,
@@ -194,6 +286,7 @@ export default function Admin({ usuario, refrescarSesion }) {
     [rev, setRev] = useState(0),
     [menu, setMenu] = useState(false),
     [sub, switchSub] = useState("");
+  const menuButton = useRef(null);
   const refresh = () => setRev((v) => v + 1);
   const admin = usuario.roles.includes("ADMINISTRADOR"),
     team = esEquipo({ usuario }),
@@ -221,6 +314,7 @@ export default function Admin({ usuario, refrescarSesion }) {
           "registros",
         ];
   const active = allowed.includes(section) ? section : allowed[0];
+  const current = navigation[active];
   const source = useData(
       !team &&
         urls[active] &&
@@ -247,6 +341,17 @@ export default function Admin({ usuario, refrescarSesion }) {
     window.addEventListener("hashchange", sync);
     return () => window.removeEventListener("hashchange", sync);
   }, []);
+  useEffect(() => {
+    if (!menu) return;
+    function closeOnEscape(event) {
+      if (event.key === "Escape") {
+        setMenu(false);
+        menuButton.current?.focus();
+      }
+    }
+    window.addEventListener("keydown", closeOnEscape);
+    return () => window.removeEventListener("keydown", closeOnEscape);
+  }, [menu]);
   const go = (id) => {
     location.hash = id;
     setSection(id);
@@ -262,30 +367,50 @@ export default function Admin({ usuario, refrescarSesion }) {
     }[active] || [];
   const tables = meta.data?.secciones.flatMap((s) => s.tablas) || [];
   const chosen = extras.includes(sub) && tables.find((t) => t.nombre === sub);
+  const closeMenu = () => setMenu(false);
   return (
     <div className="va-panel">
       <aside className={"va-side" + (menu ? " va-open" : "")}>
         <a className="va-brand" href="./index.html">
           <img src="assets/logo-valora.svg" alt="" />
-          Válora
+          <span>Válora</span>
         </a>
-        <small>Centro de operaciones</small>
-        <nav aria-label="Secciones de administración">
-          {allowed.map((k) => (
-            <button
-              key={k}
-              data-vista={k}
-              aria-current={active === k ? "page" : undefined}
-              onClick={() => go(k)}
-            >
-              <span aria-hidden="true">{navigation[k][1]}</span>
-              {navigation[k][0]}
-            </button>
-          ))}
+        <div className="va-side-intro">
+          <span>ADMINISTRACIÓN</span>
+          <strong>Tu negocio, en orden.</strong>
+        </div>
+        <nav id="admin-navigation" aria-label="Secciones de administración">
+          {navigationGroups.map((group) => {
+            const sections = group.sections.filter((id) =>
+              allowed.includes(id),
+            );
+            if (!sections.length) return null;
+            return (
+              <div className="va-nav-group" key={group.title}>
+                <p>{group.title}</p>
+                {sections.map((id) => (
+                  <button
+                    key={id}
+                    data-vista={id}
+                    aria-current={active === id ? "page" : undefined}
+                    onClick={() => go(id)}
+                  >
+                    <span className="va-nav-dot" aria-hidden="true" />
+                    {navigation[id].title}
+                  </button>
+                ))}
+              </div>
+            );
+          })}
         </nav>
         <div className="va-profile">
-          <strong>{usuario.nombre}</strong>
-          <small>{profile.data?.perfil.nombre || label(roles[0])}</small>
+          <span className="va-profile-avatar" aria-hidden="true">
+            {usuario.nombre.trim().slice(0, 1).toLocaleUpperCase()}
+          </span>
+          <div className="va-profile-copy">
+            <strong>{usuario.nombre}</strong>
+            <small>{profile.data?.perfil.nombre || label(roles[0])}</small>
+          </div>
           <Action
             onClick={async () => {
               await write("auth/logout");
@@ -301,18 +426,41 @@ export default function Admin({ usuario, refrescarSesion }) {
         <header className="va-top">
           <button
             className="va-menu"
+            type="button"
+            ref={menuButton}
+            aria-controls="admin-navigation"
             aria-expanded={menu}
+            aria-label={menu ? "Cerrar navegación" : "Abrir navegación"}
             onClick={() => setMenu(!menu)}
           >
-            Menú
+            <span aria-hidden="true">{menu ? "×" : "☰"}</span>
+            <span className="va-menu-label">{menu ? "Cerrar" : "Menú"}</span>
           </button>
-          <span>Operaciones / {navigation[active][0]}</span>
-          <a href="./index.html">Ver sitio ↗</a>
+          <div className="va-breadcrumb">
+            <span>Válora</span>
+            <span aria-hidden="true">/</span>
+            <strong>{current.title}</strong>
+          </div>
+          <a className="va-site-link" href="./index.html">
+            Ver sitio <span aria-hidden="true">↗</span>
+          </a>
         </header>
         <main id="principal">
           <div className="va-heading">
-            <h1>{navigation[active][0]}</h1>
-            <button onClick={refresh}>Actualizar</button>
+            <div>
+              <p className="va-eyebrow">
+                {active === "resumen" ? "Tu día en Válora" : current.group}
+              </p>
+              <h1>
+                {active === "resumen"
+                  ? `Hola, ${usuario.nombre.trim().split(/\s+/)[0]}`
+                  : current.title}
+              </h1>
+              <p>{current.description}</p>
+            </div>
+            <button className="va-refresh" type="button" onClick={refresh}>
+              <span aria-hidden="true">↻</span> Actualizar
+            </button>
           </div>
           {extras.some((x) => tables.some((t) => t.nombre === x)) && (
             <div className="va-tabs">
@@ -384,9 +532,21 @@ export default function Admin({ usuario, refrescarSesion }) {
                 active === "resumen" ? (
                   <>
                     <Stats stats={d} />
+                    <QuickTasks sections={allowed} go={go} />
                     <div className="va-section-title">
-                      <h2>Solicitudes recientes</h2>
-                      <button onClick={() => go("pedidos")}>Ver todas →</button>
+                      <div>
+                        <p className="va-eyebrow">Actividad reciente</p>
+                        <h2>Últimos pedidos</h2>
+                      </div>
+                      {allowed.includes("pedidos") && (
+                        <button
+                          className="va-link-button"
+                          type="button"
+                          onClick={() => go("pedidos")}
+                        >
+                          Ver todos <span aria-hidden="true">→</span>
+                        </button>
+                      )}
                     </div>
                     <Orders
                       rows={d.recientes || []}
@@ -434,6 +594,14 @@ export default function Admin({ usuario, refrescarSesion }) {
           )}
         </main>
       </div>
+      {menu && (
+        <button
+          className="va-menu-scrim"
+          type="button"
+          aria-label="Cerrar navegación"
+          onClick={closeMenu}
+        />
+      )}
     </div>
   );
 }
