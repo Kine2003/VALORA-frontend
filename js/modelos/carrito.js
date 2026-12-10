@@ -1,3 +1,5 @@
+import { dineroUSD } from './formato.js';
+
 export const TIPOS_COMIDA = Object.freeze({ DESAYUNO: "Desayuno", ALMUERZO: "Almuerzo", MERIENDA: "Merienda" });
 export const MAX_LINEAS = 12;
 export const PRECIO_ENTREGA_CENTAVOS = 800;
@@ -5,7 +7,6 @@ const MAX_PRECIO_CENTAVOS = 10000000;
 const identificadorValido = valor => typeof valor === "string" && /^[a-zA-Z0-9_-]{1,80}$/u.test(valor);
 const textoValido = (valor, maximo) => typeof valor === "string" && valor.trim().length > 0 && valor.length <= maximo;
 const centavosValidos = valor => Number.isSafeInteger(valor) && valor >= 0 && valor <= MAX_PRECIO_CENTAVOS;
-const moneda = new Intl.NumberFormat("es-EC", { style: "currency", currency: "USD" });
 
 function exigir(condicion, mensaje) { if (!condicion) throw new TypeError(mensaje); }
 export function nombreComida(codigo) { return TIPOS_COMIDA[codigo] ?? "Comida"; }
@@ -171,7 +172,7 @@ export function calcularTotales(lineas, productos, entrega = "retiro") {
 
 export function formatoMoneda(centavos) {
   exigir(Number.isSafeInteger(centavos) && centavos >= 0, "El importe debe expresarse en centavos enteros.");
-  return moneda.format(centavos/100);
+  return dineroUSD(centavos/100);
 }
 
 /** Resumen visible de demostración. No envía, cobra ni registra pedidos. */

@@ -1,15 +1,21 @@
 import { solicitarApi } from "../modelos/api.js";
 import { formatoMoneda } from "../modelos/carrito.js";
+import { cantidadMedida, dineroUSD } from "../modelos/formato.js";
 import { nodo, boton, campo } from "../vistas/formularios.js";
 import { abrirComprobanteCompra } from "./compras-cocina.js";
 
 function presentarRegistro(datos) {
   const lista = nodo("dl", "aviso-datos");
+  const unidad = datos.unidad_base || datos.unidadBase || datos.unidad || '';
+  const importesUSD = new Set(["costo_unitario", "costoUnitario", "precio_unitario_base", "precioUnitarioBase", "precio_referencia_base", "precioReferenciaBase", "importe_compra", "importeCompra", "importe", "precioUnitario", "subtotal", "total"]);
   for (const [clave,valor] of Object.entries(datos)) {
     if (valor == null) continue;
     const termino = nodo("dt", "", clave.replaceAll("_"," ").replace(/([a-z])([A-Z])/g,"$1 $2"));
     const detalle = nodo("dd");
     if (typeof valor === "object") detalle.append(presentarRegistro(valor));
+    else if (/(?:_centavos|Centavos)$/.test(clave)) detalle.textContent = dineroUSD(Number(valor) / 100);
+    else if (importesUSD.has(clave)) detalle.textContent = dineroUSD(valor);
+    else if (/cantidad|stock|saldo|contenido|faltante/i.test(clave) && /^-?\d+(?:\.\d+)?$/.test(String(valor))) detalle.textContent = cantidadMedida(valor,unidad);
     else detalle.textContent = String(valor);
     lista.append(termino, detalle);
   }

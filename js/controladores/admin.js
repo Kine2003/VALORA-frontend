@@ -13,6 +13,7 @@ import { solicitarApi } from "../modelos/api.js";
 import { borrarSesion, esAdmin, esEquipo, leerSesion, restaurarSesion } from "../modelos/sesion.js";
 
 import { crearEstadoPanel, ETIQUETAS_ESTADO } from '../modelos/panel.js';
+import { centavosDesdeUSD } from '../modelos/formato.js';
 import { fechaHora, renderMetricas, renderGrafico, renderRecientes } from '../vistas/resumen.js';
 import { nodo as crear } from '../vistas/formularios.js';
 const TITULOS = { resumen: "Resumen", solicitudes: "Solicitudes", clientes: "Clientes", catalogo: "Catálogo" };
@@ -140,7 +141,7 @@ function abrirProducto(producto = null) {
   formulario.elements.imagen.value = producto?.imagen ?? "";
   formulario.elements.imagenAlt.value = producto?.imagenAlt ?? "";
   formulario.elements.tipoComida.value = producto?.ofertas?.[0]?.tipoComida ?? "ALMUERZO";
-  formulario.elements.precioCentavos.value = producto?.ofertas?.[0]?.precioCentavos ?? 1000;
+  formulario.elements.precioCentavos.value = ((producto?.ofertas?.[0]?.precioCentavos ?? 1000) / 100).toFixed(2);
   formulario.elements.minPersonas.value = producto?.ofertas?.[0]?.minPersonas ?? 10;
   formulario.elements.maxPersonas.value = producto?.ofertas?.[0]?.maxPersonas ?? 500;
   formulario.elements.ordenInicio.value = producto?.ordenInicio ?? 100;
@@ -201,7 +202,8 @@ function prepararCatalogoAdmin() {
       imagen: String(datosCrudos.get("imagen") ?? "").trim(),
       imagenAlt: String(datosCrudos.get("imagenAlt") ?? "").trim(),
       tipoComida: String(datosCrudos.get("tipoComida") ?? ""),
-      precioCentavos: Number(datosCrudos.get("precioCentavos")),
+      precioCentavos: Math.round(Number(datosCrudos.get("precioCentavos")) * 100),
+        precioCentavos: 0,
       minPersonas: Number(datosCrudos.get("minPersonas")),
       maxPersonas: Number(datosCrudos.get("maxPersonas")),
       ordenInicio: Number(datosCrudos.get("ordenInicio") || 100),
@@ -211,6 +213,7 @@ function prepararCatalogoAdmin() {
     const boton = formulario.querySelector('button[type="submit"]');
     boton.disabled = true;
     try {
+      datos.precioCentavos = centavosDesdeUSD(datosCrudos.get("precioCentavos"));
       if (idActual) {
         await solicitarApi(`admin/catalogo/${encodeURIComponent(idActual)}`, { metodo: "PATCH", cuerpo: datos });
         aviso("Producto actualizado.");

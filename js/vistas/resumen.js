@@ -1,8 +1,8 @@
 import { ETIQUETAS_ESTADO } from '../modelos/panel.js';
+import { dineroUSD } from '../modelos/formato.js';
 import { nodo as crear } from './formularios.js';
 
 const $ = id => document.getElementById(id);
-const moneda = new Intl.NumberFormat("es-EC", { style: "currency", currency: "USD" });
 export const entero = new Intl.NumberFormat("es-EC");
 
 export function fechaHora(valor) {
@@ -27,7 +27,7 @@ export function fechaEvento(solicitud) {
 }
 
 export function monto(centavos) {
-  return moneda.format(Number(centavos ?? 0) / 100);
+  return dineroUSD(Number(centavos ?? 0) / 100);
 }
 
 export function pastillaEstado(estado) {

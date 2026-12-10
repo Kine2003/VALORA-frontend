@@ -1,6 +1,4 @@
-const unidades = { G: "g", ML: "ml", UNIDAD: "ud." };
-const cantidad = new Intl.NumberFormat("es-EC", { maximumFractionDigits: 6 });
-const importe = new Intl.NumberFormat("es-EC", {style:"currency", currency:"USD"});
+import { cantidadMedida, dineroUSD } from '../modelos/formato.js';
 
 export function mostrarComposicion(contenedor, opciones) {
   contenedor.replaceChildren();
@@ -17,10 +15,10 @@ export function mostrarComposicion(contenedor, opciones) {
     const lista = document.createElement("ul");
     for (const ingrediente of receta.ingredientes) {
       const item = document.createElement("li");
-      const medida = cantidad.format(Number(ingrediente.cantidad));
-      item.textContent = ingrediente.nombre + " · " + medida + " " + (unidades[ingrediente.unidad] || ingrediente.unidad);
+      const medida = cantidadMedida(ingrediente.cantidad, ingrediente.unidad);
+      item.textContent = ingrediente.nombre + " · " + medida;
       if (receta.modoPrecio === "RECETA" && ingrediente.importe != null) {
-        item.textContent += " · " + importe.format(Number(ingrediente.importe));
+        item.textContent += " · " + dineroUSD(ingrediente.importe);
       }
       lista.append(item);
     }
